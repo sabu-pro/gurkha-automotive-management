@@ -6,6 +6,8 @@ The six-module application, hosted database schema, staff authorisation, saved-r
 
 ## Confirmed scope
 
+- Owner authorised the GitHub push on 2 December 2026. Pre-push verification passed: lint, typecheck, 34 unit/database tests, and production build. Initial sandbox restrictions blocked Git fetch and Vitest workers; both succeeded with elevated execution. GitHub had no remote branches before this push. Push confirmation will be reported after Git verifies success.
+
 - Repository: `sabu-pro/gurkha-automotive-management`; workspace `C:\Users\sabut\Downloads\GAMS`.
 - Dedicated Supabase project: `pvpvgbxtgbowwjenuwmn`, explicitly confirmed by the owner. No other project or public website was accessed.
 - Business address: **23 Whitehill Avenue, Sunshine North**, confirmed by owner.
