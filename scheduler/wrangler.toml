@@ -1,0 +1,9 @@
+name = "gurkha-service-reminders"
+main = "worker.ts"
+compatibility_date = "2026-12-02"
+[triggers]
+crons = ["*/15 * * * *"]
+[vars]
+APP_URL = "https://REPLACE-WITH-APP-DOMAIN"
+# Set CRON_SECRET with: npx wrangler secret put CRON_SECRET
+# Do not deploy until APP_URL and secret match the authorised Vercel project.

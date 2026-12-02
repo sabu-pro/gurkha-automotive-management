@@ -1,0 +1,70 @@
+# Development progress — 2 December 2026
+
+## Current status
+
+The six-module application, hosted database schema, staff authorisation, saved-record workflows, PDF generation and reminder queue are implemented. Local production builds and live synthetic workflow tests pass. This is ready for owner review, **not yet signed off for production**. No GitHub push, Vercel deployment, scheduler deployment or real-customer email has been performed.
+
+## Confirmed scope
+
+- Repository: `sabu-pro/gurkha-automotive-management`; workspace `C:\Users\sabut\Downloads\GAMS`.
+- Dedicated Supabase project: `pvpvgbxtgbowwjenuwmn`, explicitly confirmed by the owner. No other project or public website was accessed.
+- Business address: **23 Whitehill Avenue, Sunshine North**, confirmed by owner.
+- Owner authorised synthetic test account/record creation and cleanup, administrator provisioning, and one test reminder to their nominated address.
+- Original job-card reference image, logo and watermark have not been supplied. No replacement logo was fabricated.
+
+## Implemented
+
+1. Next.js 16.4.6 App Router, strict TypeScript, React, Tailwind, Lucide, pinned npm dependencies and lockfile. Responsive forest-green workspace, six primary modules, loading/error/empty states, mobile navigation and manifest icons.
+2. Supabase SSR authentication, password reset/update routes, logout, active staff checks, admin controls and durable login/reset rate limiting. Server-only service client. Owner administrator account provisioned with a random private password that was not saved or displayed; use the reset flow after Auth redirects/SMTP are configured.
+3. Customer/vehicle create/edit/detail/archive, consent timestamps, duplicate warnings and vehicle uniqueness constraints. Database-side debounced global search, searchable customer selection and linked histories.
+4. Five-section job cards with database-generated numbers, submission idempotency, row locking, optimistic version checks, historical customer/vehicle snapshots and audited administrator corrections. Completed status/date cannot be casually changed.
+5. Real-data dashboard, paginated service history and status/date/customer/registration/job-number filters.
+6. Atomic calendar-month reminder creation, newer-service superseding, consent/ownership/archive cancellation, manual reschedule/cancel/safe retry, signed opt-out confirmation, service-only leased queue, frozen payloads, stable provider keys, retry cutoff and bounded attempts.
+7. Resend HTML/plain-text templates, protected processing endpoint, disabled-by-default delivery and explicit test mode. Cloudflare schedule runs during Melbourne business hours with DST-aware gating and retry opportunities.
+8. Authenticated server-side A4 PDFs with actual preview/download/print actions, embedded open-source fonts, continuation pages and reliable page numbering. On-demand only; no public storage or third-party PDF API.
+9. CI configuration, deployment guide, staff guide, security review and backup/recovery procedure.
+
+## Hosted database
+
+Initially inspected: empty public schema and no migrations. Applied and verified:
+
+- `20261202050421_gurkha_management_initial.sql`
+- `20261202050607_gurkha_security_and_search_indexes.sql`
+
+Local migration filenames match the hosted migration history. Generated TypeScript schema types are committed with typed clients. All six application tables have RLS; anonymous access is revoked. Staff have restricted operational grants, and privileged RPCs check membership/admin roles internally. The pg_trgm extension was relocated to `extensions` after the security review. Three intentional authenticated SECURITY DEFINER advisor notices remain documented in `docs/SECURITY_REVIEW.md`.
+
+Synthetic customer/vehicle/job/reminder and temporary Auth accounts were removed after testing. The owner's administrator account remains. Job numbers may have gaps from tests; sequences were not reset.
+
+## Actual verification
+
+| Check                                                    | Result                                                                                                       |
+| -------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------ |
+| TypeScript strict checking                               | Passed                                                                                                       |
+| ESLint                                                   | Passed, zero warnings in final source check                                                                  |
+| Production build                                         | Passed                                                                                                       |
+| Unit + PostgreSQL integration                            | 34 passed                                                                                                    |
+| Browser suite                                            | 6 passed, including authorised live workflow tests                                                           |
+| Dependency audit                                         | Zero reported vulnerabilities after patched/pinned dependencies                                              |
+| PDF generation                                           | Short, pending/optional-field and long-note synthetic fixtures generated                                     |
+| PDF structure                                            | Normal/pending: 1 A4 page each; long: 6 A4 pages; final notes and page numbers preserved; text bounds passed |
+| Visual inspection                                        | Desktop/mobile login, live dashboard, normal PDF and all six long-PDF pages inspected                        |
+| Real reminder delivery                                   | **Not passed**: Resend rejected the sender domain with HTTP 403; no email accepted                           |
+| Hosted backup restore / physical printer / deployed cron | Not tested; external setup required                                                                          |
+
+Database tests include anon/non-staff denial, privilege escalation denial, staff writes, vehicle duplicates, search, month-end/leap-year dates, transaction rollback, idempotent visits, snapshot preservation, admin corrections, stale updates, superseding/backfills, consent withdrawal, reminder rescheduling/cancellation, delivery leases, frozen payloads, expired uncertain retry prevention and inactive staff denial.
+
+Live browser tests cover rejected credentials/non-staff login, successful staff login, customer creation/editing, vehicle creation, pending/in-progress/completed visits, private PDF download, historical snapshot preservation, database search, reminder creation and logout. Tests discovered and fixed a completion redirect race. These are development-project results, not a claim about a deployed Vercel environment.
+
+## Remaining owner/provider work
+
+- Save a permitted verified `RESEND_FROM_EMAIL`, or a sending key authorised for the chosen domain, in `.env.local`. The last saved domain was `gurkhaautomotive.com.au`; Resend explicitly rejected this key's permission to send from it. The current sending-only key correctly cannot list domains or retrieve deliveries. After correction, retry the one authorised synthetic test and confirm inbox receipt. Delivery remains disabled outside the isolated test process.
+- Supply the original job-card image/logo/watermark. Exact branded reproduction and comparison cannot be signed off without it. Current text branding is a temporary fallback.
+- Configure Supabase Auth Site URL, callback allowlist, production SMTP, public sign-up settings and session policy; verify owner password reset on the final domain.
+- Add production environment variables in Vercel, confirm commercially permitted hosting, approve Git push/deployment, and complete production smoke tests. A push may trigger the connected Vercel deployment.
+- Deploy/configure Cloudflare scheduler and monitor failures after approval.
+- Configure encrypted off-site backups and alerts, then perform an isolated hosted restore drill. The recovery guide is implemented documentation; recovery is not yet proven.
+- Confirm physical A4 printing and final artwork before using job cards operationally.
+
+## Review artifacts
+
+Ignored local `output/` contains synthetic PDFs, desktop/mobile screenshots and the live workflow result. These contain no real customer records and are not committed. `.env.local` contains owner-supplied secrets and is ignored. No password or service key is printed in project documentation.

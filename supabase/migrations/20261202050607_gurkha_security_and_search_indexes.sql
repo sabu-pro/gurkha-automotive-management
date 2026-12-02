@@ -1,0 +1,13 @@
+create schema if not exists extensions;
+alter extension pg_trgm set schema extensions;
+grant usage on schema extensions to authenticated,service_role;
+create index customers_phone_partial on public.customers using gin(phone_normalised extensions.gin_trgm_ops);
+create index vehicles_vin_search on public.vehicles using gin(vin extensions.gin_trgm_ops);
+create index job_cards_job_number_search on public.job_cards using gin(job_number extensions.gin_trgm_ops);
+create index job_cards_snapshot_name on public.job_cards using gin((customer_snapshot->>'full_name') extensions.gin_trgm_ops);
+create index job_cards_snapshot_registration on public.job_cards using gin((vehicle_snapshot->>'registration') extensions.gin_trgm_ops);
+create index customers_dob on public.customers(date_of_birth) where date_of_birth is not null;
+create index job_cards_created_by on public.job_cards(created_by);
+create index reminders_customer on public.service_reminders(customer_id);
+create index reminders_vehicle on public.service_reminders(vehicle_id);
+create index audit_actor on public.audit_logs(actor_id);

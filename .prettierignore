@@ -1,0 +1,7 @@
+node_modules
+.next
+package-lock.json
+output
+tmp
+test-results
+PROJECT_REQUIREMENTS.md
