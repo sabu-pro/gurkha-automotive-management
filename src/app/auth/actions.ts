@@ -12,6 +12,7 @@ async function limit(email: string) {
   if (!secret) throw new Error('Authentication configuration incomplete');
   const h = await headers();
   const ip =
+    h.get('x-nf-client-connection-ip') ||
     h.get('x-vercel-forwarded-for')?.split(',')[0] ||
     h.get('x-forwarded-for')?.split(',')[0] ||
     'local';

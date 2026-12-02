@@ -36,34 +36,32 @@ test.describe('authorised synthetic live workflow', () => {
   });
   test.afterAll(async () => {
     if (!client) return;
-    // Owner explicitly authorised deletion of this run's synthetic fixtures only.
-    const { data: customers } = await client
+    // Preserve synthetic completed records and audit history; never hard-delete hosted data.
+    const { data: customers, error: lookupError } = await client
       .from('customers')
       .select('id')
       .like('full_name', tag + '%');
+    if (lookupError) throw Error('Synthetic fixture lookup requires review');
     const ids = (customers || []).map((c) => c.id);
     if (ids.length) {
-      const { data: vehicles } = await client.from('vehicles').select('id').in('customer_id', ids);
-      const vids = (vehicles || []).map((v) => v.id);
-      if (vids.length) {
-        const { data: jobs } = await client.from('job_cards').select('id').in('vehicle_id', vids);
-        await client.from('service_reminders').delete().in('vehicle_id', vids);
-        await client.from('job_cards').delete().in('vehicle_id', vids);
-        await client.from('vehicles').delete().in('id', vids);
-        await client
-          .from('audit_logs')
-          .delete()
-          .in('entity_id', [...vids, ...(jobs || []).map((j) => j.id)]);
-      }
-      await client.from('customers').delete().in('id', ids);
-      await client.from('audit_logs').delete().in('entity_id', ids);
+      const archived_at = new Date().toISOString();
+      const vehicles = await client.from('vehicles').update({ archived_at }).in('customer_id', ids);
+      const customers = await client
+        .from('customers')
+        .update({ archived_at, reminder_consent: false })
+        .in('id', ids);
+      if (vehicles.error || customers.error) throw Error('Synthetic archive requires review');
+    }
+    if (userId) {
+      const { error } = await client
+        .from('staff_profiles')
+        .update({ active: false })
+        .eq('id', userId);
+      if (error) throw Error('Synthetic membership deactivation requires review');
     }
     for (const id of [userId, outsiderId].filter(Boolean)) {
-      await client.from('audit_logs').delete().eq('actor_id', id);
-      await client.from('audit_logs').delete().eq('entity_id', id);
-      await client.from('staff_profiles').delete().eq('id', id);
-      const { error } = await client.auth.admin.deleteUser(id);
-      if (error) throw Error('Test fixture cleanup requires review');
+      const { error } = await client.auth.admin.updateUserById(id, { ban_duration: '876000h' });
+      if (error) throw Error('Synthetic account disabling requires review');
     }
   });
   test('rejects invalid login and authenticated non-staff', async ({ page }) => {

@@ -1,10 +1,10 @@
-# Vercel and provider setup
+# Netlify Free and provider setup
 
 ## Release boundary
 
-The GitHub repository is already linked to Vercel. A push can deploy immediately, so obtain owner approval before pushing. Do not enable real customer delivery until an authorised test has succeeded and the release checklist is complete.
+The existing Netlify project `gurkha-automotive-management` is linked to `sabu-pro/gurkha-automotive-management`, branch `main`. Production URL: https://gurkha-automotive-management.netlify.app. Project ID: `412e7e8f-c817-407d-8d12-01acd0d990aa`. The owner authorised configuration, synthetic testing, commits, pushes, and deployment for this migration. A push triggers Netlify; a legacy Vercel integration may also remain connected. Do not enable real customer delivery until an authorised test has succeeded and the release checklist is complete.
 
-Use a commercially permitted Vercel plan. [Vercel's Hobby documentation](https://vercel.com/docs/plans/hobby) restricts Hobby to personal, non-commercial use; use Pro or another permitted commercial arrangement. No plan has been purchased by this implementation.
+Use the existing Netlify Free plan. Do not create another project, purchase subscriptions, or enable paid add-ons. Monitor Free plan usage; deployment and function availability remain subject to account quotas. The old Vercel plan restriction is not a Netlify requirement.
 
 ## Supabase
 
@@ -12,7 +12,7 @@ Use a commercially permitted Vercel plan. [Vercel's Hobby documentation](https:/
 2. The initial and hardening migrations were applied during development. Before applying anything else, inspect existing schema and migration history. Never reset this project. Keep all future changes as additive migration files.
 3. Project Settings → API Keys: obtain the publishable key and server-only service-role/secret key. Put the publishable key in `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`; put the server key in `SUPABASE_SERVICE_ROLE_KEY`. The latter variable accepts the appropriate secret key as well as the legacy service-role key. Never prefix it with `NEXT_PUBLIC_`.
 4. Authentication → Sign In / Providers: enable email/password and disable public sign-up. Set a strong password policy and provider-side rate limits. Configure production SMTP for password-reset delivery; the default development sender is not a production email service.
-5. Authentication → URL Configuration: set Site URL to the exact Vercel/custom origin. Add `https://YOUR-APP/auth/callback` and the local development callback as redirect URLs. Avoid broad production wildcard redirects.
+5. Authentication → URL Configuration: set Site URL to the exact Netlify/custom origin. Set Site URL to `https://gurkha-automotive-management.netlify.app`. Add `https://gurkha-automotive-management.netlify.app/auth/callback` and `https://gurkha-automotive-management.netlify.app/auth/callback?next=/update-password` plus the local development callback as redirect URLs. Avoid broad production wildcard redirects.
 6. Set suitable session lifetime/idle policy using features available on your plan. Inactive staff are denied even while their Auth session remains valid.
 
 ## Provision the first administrator
@@ -28,9 +28,9 @@ values ('OWNER-AUTH-USER-UUID', 'OWNER-NAME', 'admin', true);
 
 Create other staff Auth accounts the same way, then add `staff_profiles` rows with role `staff`. Prefer handing over a password-reset flow rather than sharing permanent passwords. The profile page allows admins to change other staff members' roles and active status. It prevents self-demotion or self-deactivation. No public registration route exists.
 
-## Vercel environment
+## Netlify environment
 
-Select Next.js, root directory `/`, Node 24.x, build `npm run build`, install `npm ci`. Set each variable from `.env.example` in Vercel's Production environment, and separately for any authorised preview environment. Do not connect untrusted previews to the real customer database.
+The committed `netlify.toml` sets Node 24, build `npm run build`, publish `.next`, and the scheduled function. Netlify automatically applies its Next.js adapter; do not export static HTML or deploy the repository root. Keep `package-lock.json` committed. Set variables through Netlify CLI/API in the Production context, with Builds and Functions scopes. Never put secrets in `netlify.toml`. Do not connect untrusted previews to the real customer database.
 
 | Variable                               | Source / purpose                                                     |
 | -------------------------------------- | -------------------------------------------------------------------- |
@@ -47,7 +47,7 @@ Select Next.js, root directory `/`, Node 24.x, build `npm run build`, install `n
 | `EMAIL_TEST_RECIPIENT`                 | Explicitly authorised test address                                   |
 | `BUSINESS_ADDRESS`                     | `23 Whitehill Avenue, Sunshine North, Victoria`                      |
 
-Changing an unsubscribe secret invalidates old opt-out links. Store a recovery copy securely. Do not reuse the scheduler secret for this purpose. Local secrets are generated in ignored `.env.local` and are not automatically copied to Vercel.
+Changing an unsubscribe secret invalidates old opt-out links. Store a recovery copy securely. Do not reuse the scheduler secret for this purpose. Local secrets are generated in ignored `.env.local` and are not automatically copied to Netlify.
 
 ## Resend and controlled test
 
@@ -57,11 +57,13 @@ After owner approval, create a synthetic consenting customer with an explicitly 
 
 Test mode redirects all mail to the test recipient and labels subjects `[TEST]`; it still marks the synthetic reminder sent. Do not run test mode against real customer reminders or reuse test reminders as live reminders.
 
-## Cloudflare scheduler
+## Netlify reminder scheduler
 
-Set `APP_URL` in `scheduler/wrangler.toml` to the approved HTTPS origin. From that directory, install/use Wrangler and run `npx wrangler secret put CRON_SECRET`, supplying the same secret as Vercel. Deploy only after approval with `npx wrangler deploy`.
+`netlify/functions/service-reminders.mjs` runs on `*/15 * * * *` from `netlify.toml`. Netlify schedules run only on published production deploys. The function exits immediately while `EMAIL_DELIVERY_ENABLED=false`; no customer email is sent. When separately approved and enabled, it calls the exact production `NEXT_PUBLIC_APP_URL` over HTTPS with the server-only `CRON_SECRET` during 09:00?16:59 Australia/Melbourne, including daylight saving changes.
 
-The cron fires every 15 minutes, but calls the application only from 09:00 to 16:59 Australia/Melbourne. This accommodates DST and retries within Resend's [24-hour idempotency window](https://resend.com/changelog/idempotency-keys). The app uses a conservative 23-hour retry cutoff, a stable key and frozen payload, a maximum of five attempts, and row leases. Each call handles at most ten reminders. Monitor failed Worker executions and the application's Failed reminders list daily. After ambiguous delivery exceeds the cutoff, reconcile with Resend; the UI deliberately refuses an unsafe resend.
+The trigger has a 25-second HTTP timeout to fit Netlify's 30-second scheduled-function limit, rejects redirects, and never retries an ambiguous call itself. Database leases, frozen payloads, stable provider keys, a maximum of five attempts, and the conservative 23-hour provider-idempotency cutoff own recovery. Each endpoint call claims at most ten reminders. Monitor scheduled-function logs and the Failed reminders list. The schedule is a queue poll: the due date itself is calculated atomically as six calendar months when a service completes.
+
+The old `scheduler/` Cloudflare Worker is retained only as an alternative. Do not deploy or enable it alongside Netlify. No Cloudflare subscription is needed. Before enabling delivery, run a controlled synthetic test with an explicitly authorised recipient and verify delivery, queue status, and duplicate prevention. Keep production delivery disabled until the owner approves activation.
 
 A consent withdrawal or newer service occurring after the last eligibility check but after provider acceptance cannot recall an email already handed to Resend. This is an unavoidable external-delivery boundary; review timing incidents rather than resending.
 
@@ -75,7 +77,13 @@ A consent withdrawal or newer service occurring after the last eligibility check
 - Verify PDF preview, downloaded file, long notes and physical A4 printing.
 - Authorise and verify one test email; verify queue status and retry behaviour.
 - Configure encrypted off-site backups and perform an isolated restore drill.
-- Check Vercel and Supabase security settings, log access and budget notifications.
+- Check Netlify and Supabase security settings, log access and budget notifications.
 - Approve Git push/deployment, then approve real delivery separately.
 
 Install on supported browsers using the address-bar install action or browser menu. There is no offline customer-data cache; database operations require connectivity.
+
+## Verification and troubleshooting
+
+Run `npm run lint`, `npm run typecheck`, `npm test`, and `npm run build`. For deployed browser checks set `PLAYWRIGHT_BASE_URL` to the verified production origin; this disables the local test web server. Enable `RUN_LIVE_TESTS=true` only for owner-authorised synthetic workflow tests. These retain synthetic history, archive test customers/vehicles, withdraw consent, deactivate the test staff membership, and ban generated test accounts without deleting hosted data.
+
+Environment changes require a fresh production build. Confirm the deployed login, private-route redirects, unauthenticated API rejection, and disabled reminder endpoint before attempting operational workflows. Auth Site URL/redirect settings require Supabase management access; the scoped database MCP does not provide that API. See `PROJECT_PROGRESS.md` for actual results and remaining blockers.

@@ -4,6 +4,6 @@ compatibility_date = "2026-12-02"
 [triggers]
 crons = ["*/15 * * * *"]
 [vars]
-APP_URL = "https://REPLACE-WITH-APP-DOMAIN"
+APP_URL = "https://gurkha-automotive-management.netlify.app"
 # Set CRON_SECRET with: npx wrangler secret put CRON_SECRET
-# Do not deploy until APP_URL and secret match the authorised Vercel project.
+# Legacy alternative only. Netlify now owns scheduling; do not activate both schedulers.

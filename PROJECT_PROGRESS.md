@@ -2,6 +2,17 @@
 
 ## Current status
 
+### Netlify migration in progress
+
+- Owner authorised Netlify Free configuration, GitHub push, deployment and synthetic tests. The mistakenly supplied alternative Supabase reference was withdrawn. `.env.local`, MCP URL, service-key project claim, successful key authentication, management table names/RLS and migration history all confirm `pvpvgbxtgbowwjenuwmn`.
+- Netlify CLI authenticated and linked existing site `412e7e8f-c817-407d-8d12-01acd0d990aa`, `gurkha-automotive-management`, team `sabutsunar97`, with the correct GitHub repository/main branch. Confirmed URL: `https://gurkha-automotive-management.netlify.app`.
+- Configured 11 existing application/provider variables in production only with Builds/Functions scopes. `EMAIL_DELIVERY_ENABLED=false`, `EMAIL_TEST_MODE=true`. No real email sent, subscription purchased, new project created, or unrelated website modified.
+- Added Netlify build/schedule configuration, disabled-by-default Melbourne business-hours scheduled function, scheduler tests, Netlify client-IP support, deployed-browser test targeting, and non-destructive synthetic-test archival/account disabling.
+- Fresh lint, typecheck, 41 tests and production build passed. Four local production-browser access tests passed; initial dev-mode run had a PDF-route compilation timeout. Three synthetic PDF fixtures passed dimensions, pagination, text-bounds and long-note checks.
+- Supabase Auth URL update remains pending: scoped MCP has no Auth configuration method, browser host is unavailable. Owner requested autonomous fix; no change is claimed. Original PDF artwork and production password-reset email delivery remain unverified.
+- Automatic approval review rejected optional `netlify init` agent-tool setup because it could create/reconfigure projects. Existing-project CLI linking and environment configuration succeeded independently; no new Netlify skills/MCP integration installed.
+- Production rebuild, deployed synthetic workflows and final GitHub push verification are pending at this checkpoint.
+
 The six-module application, hosted database schema, staff authorisation, saved-record workflows, PDF generation and reminder queue are implemented. Local production builds and live synthetic workflow tests pass. This is ready for owner review, **not yet signed off for production**. The owner-authorised GitHub push to `origin/main` succeeded on 2 December 2026. No Vercel deployment, scheduler deployment or real-customer email has been performed by this agent.
 
 ## Confirmed scope
@@ -58,6 +69,8 @@ Database tests include anon/non-staff denial, privilege escalation denial, staff
 Live browser tests cover rejected credentials/non-staff login, successful staff login, customer creation/editing, vehicle creation, pending/in-progress/completed visits, private PDF download, historical snapshot preservation, database search, reminder creation and logout. Tests discovered and fixed a completion redirect race. These are development-project results, not a claim about a deployed Vercel environment.
 
 ## Remaining owner/provider work
+
+- Vercel setup attempt: confirmed the GitHub push automatically deployed commit `01ee9e5`, but the project was configured as Other with no environment variables. Linked this repository to the existing management project and set Next.js, Node 24, `npm ci`, and `npm run build`. No new deployment was triggered during this setup. The owner explicitly approved credential transfer after the initial automatic approval rejection. Uploaded 11 production variables to the management project, including existing Supabase/Resend/signing credentials, the exact app origin, and EMAIL_DELIVERY_ENABLED=false / EMAIL_TEST_MODE=true. The existing deployment predates these settings and needs rebuilding after the hosting-plan blocker is resolved. The current team uses Hobby; a commercially permitted plan is still required. Supabase production Auth URLs and deployed smoke tests remain pending.
 
 - Sender permission issue resolved by using `service@mail.gurkhaautomotive.com.au`, matching the key's permitted domain. At 16:43 Australia/Sydney on 2 December 2026, Resend accepted the one authorised synthetic test email. A second queue run sent zero emails, and all test fixtures were removed. The sending-only key cannot retrieve delivery events, so inbox receipt still needs owner confirmation. Normal delivery remains disabled outside the isolated test process; production email and scheduler activation still require approval.
 - Supply the original job-card image/logo/watermark. Exact branded reproduction and comparison cannot be signed off without it. Current text branding is a temporary fallback.
