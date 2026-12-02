@@ -48,7 +48,7 @@ Synthetic customer/vehicle/job/reminder and temporary Auth accounts were removed
 | PDF generation                                           | Short, pending/optional-field and long-note synthetic fixtures generated                                     |
 | PDF structure                                            | Normal/pending: 1 A4 page each; long: 6 A4 pages; final notes and page numbers preserved; text bounds passed |
 | Visual inspection                                        | Desktop/mobile login, live dashboard, normal PDF and all six long-PDF pages inspected                        |
-| Real reminder delivery                                   | **Not passed**: Resend rejected the sender domain with HTTP 403; no email accepted                           |
+| Authorised reminder test                                 | Resend accepted one synthetic email in one attempt; repeated processing sent zero duplicates. Inbox receipt awaits owner confirmation. |
 | Hosted backup restore / physical printer / deployed cron | Not tested; external setup required                                                                          |
 
 Database tests include anon/non-staff denial, privilege escalation denial, staff writes, vehicle duplicates, search, month-end/leap-year dates, transaction rollback, idempotent visits, snapshot preservation, admin corrections, stale updates, superseding/backfills, consent withdrawal, reminder rescheduling/cancellation, delivery leases, frozen payloads, expired uncertain retry prevention and inactive staff denial.
@@ -57,7 +57,7 @@ Live browser tests cover rejected credentials/non-staff login, successful staff 
 
 ## Remaining owner/provider work
 
-- Save a permitted verified `RESEND_FROM_EMAIL`, or a sending key authorised for the chosen domain, in `.env.local`. The last saved domain was `gurkhaautomotive.com.au`; Resend explicitly rejected this key's permission to send from it. The current sending-only key correctly cannot list domains or retrieve deliveries. After correction, retry the one authorised synthetic test and confirm inbox receipt. Delivery remains disabled outside the isolated test process.
+- Sender permission issue resolved by using `service@mail.gurkhaautomotive.com.au`, matching the key's permitted domain. At 16:43 Australia/Sydney on 2 December 2026, Resend accepted the one authorised synthetic test email. A second queue run sent zero emails, and all test fixtures were removed. The sending-only key cannot retrieve delivery events, so inbox receipt still needs owner confirmation. Normal delivery remains disabled outside the isolated test process; production email and scheduler activation still require approval.
 - Supply the original job-card image/logo/watermark. Exact branded reproduction and comparison cannot be signed off without it. Current text branding is a temporary fallback.
 - Configure Supabase Auth Site URL, callback allowlist, production SMTP, public sign-up settings and session policy; verify owner password reset on the final domain.
 - Add production environment variables in Vercel, confirm commercially permitted hosting, approve Git push/deployment, and complete production smoke tests. A push may trigger the connected Vercel deployment.
