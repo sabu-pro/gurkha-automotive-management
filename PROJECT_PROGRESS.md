@@ -2,11 +2,11 @@
 
 ## Current status
 
-The six-module application, hosted database schema, staff authorisation, saved-record workflows, PDF generation and reminder queue are implemented. Local production builds and live synthetic workflow tests pass. This is ready for owner review, **not yet signed off for production**. No GitHub push, Vercel deployment, scheduler deployment or real-customer email has been performed.
+The six-module application, hosted database schema, staff authorisation, saved-record workflows, PDF generation and reminder queue are implemented. Local production builds and live synthetic workflow tests pass. This is ready for owner review, **not yet signed off for production**. The owner-authorised GitHub push to `origin/main` succeeded on 2 December 2026. No Vercel deployment, scheduler deployment or real-customer email has been performed by this agent.
 
 ## Confirmed scope
 
-- Owner authorised the GitHub push on 2 December 2026. Pre-push verification passed: lint, typecheck, 34 unit/database tests, and production build. Initial sandbox restrictions blocked Git fetch and Vitest workers; both succeeded with elevated execution. GitHub had no remote branches before this push. Push confirmation will be reported after Git verifies success.
+- Owner authorised the GitHub push on 2 December 2026. Pre-push verification passed: lint, typecheck, 34 unit/database tests, and production build. Initial sandbox restrictions blocked Git fetch and Vitest workers; both succeeded with elevated execution. GitHub had no remote branches before this push. Git confirmed successful creation of `origin/main`.
 
 - Repository: `sabu-pro/gurkha-automotive-management`; workspace `C:\Users\sabut\Downloads\GAMS`.
 - Dedicated Supabase project: `pvpvgbxtgbowwjenuwmn`, explicitly confirmed by the owner. No other project or public website was accessed.
@@ -62,7 +62,7 @@ Live browser tests cover rejected credentials/non-staff login, successful staff 
 - Sender permission issue resolved by using `service@mail.gurkhaautomotive.com.au`, matching the key's permitted domain. At 16:43 Australia/Sydney on 2 December 2026, Resend accepted the one authorised synthetic test email. A second queue run sent zero emails, and all test fixtures were removed. The sending-only key cannot retrieve delivery events, so inbox receipt still needs owner confirmation. Normal delivery remains disabled outside the isolated test process; production email and scheduler activation still require approval.
 - Supply the original job-card image/logo/watermark. Exact branded reproduction and comparison cannot be signed off without it. Current text branding is a temporary fallback.
 - Configure Supabase Auth Site URL, callback allowlist, production SMTP, public sign-up settings and session policy; verify owner password reset on the final domain.
-- Add production environment variables in Vercel, confirm commercially permitted hosting, approve Git push/deployment, and complete production smoke tests. A push may trigger the connected Vercel deployment.
+- Add production environment variables in Vercel, confirm commercially permitted hosting, approve deployment, and complete production smoke tests. A push may trigger the connected Vercel deployment.
 - Deploy/configure Cloudflare scheduler and monitor failures after approval.
 - Configure encrypted off-site backups and alerts, then perform an isolated hosted restore drill. The recovery guide is implemented documentation; recovery is not yet proven.
 - Confirm physical A4 printing and final artwork before using job cards operationally.
