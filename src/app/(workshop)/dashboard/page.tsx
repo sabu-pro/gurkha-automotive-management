@@ -1,5 +1,5 @@
 import Link from 'next/link';
-import { Users, Car, ClipboardList, CalendarClock, Plus, ArrowUpRight } from 'lucide-react';
+import { Users, Car, CalendarClock, Plus, ArrowUpRight } from 'lucide-react';
 import { staff } from '@/lib/auth';
 import { today, formatDate } from '@/lib/validation';
 import { PageHeading, JobsTable, Badge, Empty } from '@/components/ui';
@@ -31,17 +31,17 @@ export default async function Dashboard() {
   ]);
   if (results.some((r) => r.error)) throw Error('Dashboard unavailable');
   const cards = [
-    ['Customers', results[0].count, Users, 'Active customer records'],
-    ['Vehicles', results[1].count, Car, 'Registered with your workshop'],
-    ['Service records', results[2].count, ClipboardList, 'Every visit, safely recorded'],
-    ['Upcoming reminders', results[3].count, CalendarClock, 'Pending scheduled emails'],
+    ['Customers', results[0].count, 'Active records'],
+    ['Vehicles', results[1].count, 'Registered vehicles'],
+    ['Service records', results[2].count, 'Job cards to date'],
+    ['Upcoming reminders', results[3].count, 'Pending emails'],
   ] as const;
   return (
     <>
       <PageHeading
-        eyebrow={formatDate(today()).toUpperCase()}
-        title={`Welcome back, ${profile.full_name.split(' ')[0]}`}
-        description="Here’s what’s happening in your workshop."
+        eyebrow={formatDate(today())}
+        title="Workshop overview"
+        description={`Welcome back, ${profile.full_name.split(' ')[0]}. Your latest jobs and scheduled reminders.`}
         action={
           <Link className="button primary" href="/job-cards/new">
             <Plus size={17} /> Create job card
@@ -50,11 +50,10 @@ export default async function Dashboard() {
       />
       <GlobalSearch />
       <div className="stats-grid">
-        {cards.map(([label, count, Icon, detail]) => (
+        {cards.map(([label, count, detail]) => (
           <div className="stat-card" key={label}>
             <div>
               <span>{label}</span>
-              <Icon size={19} />
             </div>
             <strong>{count || 0}</strong>
             <small>{detail}</small>
@@ -62,7 +61,7 @@ export default async function Dashboard() {
         ))}
       </div>
       <div className="quick-actions">
-        <span>QUICK ACTIONS</span>
+        <span>Quick actions</span>
         <Link href="/customers/new">
           <Users size={17} /> Add customer <Plus size={15} />
         </Link>

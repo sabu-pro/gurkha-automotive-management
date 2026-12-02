@@ -24,7 +24,7 @@ export default async function Customers({
     <>
       <PageHeading
         title="Customers"
-        description="The people behind every service."
+        description="Contact details, vehicles and reminder consent."
         action={
           <Link href="/customers/new" className="button primary">
             <Plus size={17} /> Add customer
@@ -42,7 +42,7 @@ export default async function Customers({
           </Link>
         </div>
         {data.length ? (
-          <div className="table-scroll">
+          <div className="table-scroll" role="region" aria-label="Records" tabIndex={0}>
             <table>
               <thead>
                 <tr>

@@ -25,7 +25,7 @@ export default async function Page({
   return (
     <>
       <PageHeading
-        eyebrow="DIGITAL JOB CARD"
+        eyebrow="Job card"
         title={job.job_number}
         description={`${job.vehicle_snapshot.registration} · ${job.vehicle_snapshot.make} ${job.vehicle_snapshot.model}`}
         action={<Badge status={job.status} />}

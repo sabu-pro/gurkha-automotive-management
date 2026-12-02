@@ -13,3 +13,6 @@ output/
 *.backup
 .vercel/
 .netlify/
+
+# Locally installed third-party design skill
+.agents/skills/unslop/

@@ -63,7 +63,7 @@ export default async function Page({
           </h2>
         </div>
         {data.length ? (
-          <div className="table-scroll">
+          <div className="table-scroll" role="region" aria-label="Records" tabIndex={0}>
             <table>
               <thead>
                 <tr>

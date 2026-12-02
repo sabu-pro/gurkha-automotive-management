@@ -45,15 +45,28 @@ export function GlobalSearch() {
   }, [query]);
   return (
     <section className="global-search">
-      <div className="search-input">
+      <div
+        className="search-input"
+        onKeyDown={(event) => {
+          if (event.key === 'Escape') setQuery('');
+        }}
+      >
         <Search size={20} />
         <input
           aria-label="Search all workshop records"
           value={query}
-          onChange={(e) => setQuery(e.target.value)}
+          onChange={(e) => {
+            setQuery(e.target.value);
+            setRows([]);
+            setState('Searching…');
+          }}
           placeholder="Search name, phone, email, registration, VIN or job card…"
         />
-        <kbd>SEARCH</kbd>
+        {query && (
+          <button className="text-button" onClick={() => setQuery('')} aria-label="Clear search">
+            Clear
+          </button>
+        )}
       </div>
       {query.length >= 2 && (
         <div className="search-results" aria-live="polite">

@@ -30,7 +30,7 @@ Create other staff Auth accounts the same way, then add `staff_profiles` rows wi
 
 ## Netlify environment
 
-The committed `netlify.toml` sets Node 24, build `npm run build`, publish `.next`, and the scheduled function. Netlify automatically applies its Next.js adapter; do not export static HTML or deploy the repository root. Keep `package-lock.json` committed. Set variables through Netlify CLI/API in the Production context, with Builds and Functions scopes. Never put secrets in `netlify.toml`. Do not connect untrusted previews to the real customer database.
+The committed `netlify.toml` sets Node 24, build `npm run build`, publish `.next`, and the scheduled function. Netlify automatically applies its Next.js adapter; do not export static HTML or deploy the repository root. Keep `package-lock.json` committed. Set variables through Netlify CLI/API in the Production context, with the Free plan's default all-scopes setting (scope restriction requires Pro). Never put secrets in `netlify.toml`. Do not connect untrusted previews to the real customer database.
 
 | Variable                               | Source / purpose                                                     |
 | -------------------------------------- | -------------------------------------------------------------------- |

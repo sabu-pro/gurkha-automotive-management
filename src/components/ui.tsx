@@ -16,7 +16,7 @@ export function PageHeading({
   return (
     <div className="page-heading">
       <div>
-        <span className="eyebrow">{eyebrow || 'WORKSHOP RECORDS'}</span>
+        {eyebrow && <span className="eyebrow">{eyebrow}</span>}
         <h1>{title}</h1>
         {description && <p className="muted">{description}</p>}
       </div>
@@ -53,14 +53,14 @@ export function Empty({
 }
 export function JobsTable({ jobs }: { jobs: Job[] }) {
   return jobs.length ? (
-    <div className="table-scroll">
+    <div className="table-scroll" role="region" aria-label="Job cards" tabIndex={0}>
       <table>
         <thead>
           <tr>
             <th>Job card</th>
             <th>Customer / vehicle</th>
             <th>Date in</th>
-            <th>Odometer</th>
+            <th className="numeric">Odometer</th>
             <th>Status</th>
             <th>
               <span className="sr-only">Open</span>
@@ -83,7 +83,7 @@ export function JobsTable({ jobs }: { jobs: Job[] }) {
                 </small>
               </td>
               <td>{formatDate(j.date_in)}</td>
-              <td>{j.odometer.toLocaleString()} km</td>
+              <td className="numeric">{j.odometer.toLocaleString()} km</td>
               <td>
                 <Badge status={j.status} />
               </td>

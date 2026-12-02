@@ -1,7 +1,8 @@
 'use client';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
+import { BrandLogo } from './BrandLogo';
 import {
   LayoutDashboard,
   Users,
@@ -33,14 +34,65 @@ export function Shell({
 }) {
   const path = usePathname(),
     [open, setOpen] = useState(false);
+  const menuButton = useRef<HTMLButtonElement>(null);
+  const sidebar = useRef<HTMLElement>(null);
+  useEffect(() => {
+    if (!open) return;
+    const previous = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    const focusFrame = requestAnimationFrame(() => {
+      sidebar.current?.querySelector<HTMLAnchorElement>('nav a')?.focus();
+    });
+    const close = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') {
+        setOpen(false);
+        menuButton.current?.focus();
+      }
+      if (event.key === 'Tab') {
+        const items = [
+          menuButton.current,
+          ...Array.from(sidebar.current?.querySelectorAll<HTMLElement>('a, button') || []),
+        ].filter(Boolean) as HTMLElement[];
+        const current = items.indexOf(document.activeElement as HTMLElement);
+        const next = (current + (event.shiftKey ? -1 : 1) + items.length) % items.length;
+        event.preventDefault();
+        items[next].focus();
+      }
+    };
+    document.addEventListener('keydown', close);
+    const desktop = window.matchMedia('(min-width: 801px)');
+    const onResize = () => {
+      if (desktop.matches) setOpen(false);
+    };
+    desktop.addEventListener('change', onResize);
+    return () => {
+      cancelAnimationFrame(focusFrame);
+      document.body.style.overflow = previous;
+      document.removeEventListener('keydown', close);
+      desktop.removeEventListener('change', onResize);
+    };
+  }, [open]);
   return (
     <div className="workspace">
-      <aside className={`sidebar ${open ? 'open' : ''}`}>
+      <a href="#main-content" className="skip-link">
+        Skip to content
+      </a>
+      {open && (
+        <button
+          className="nav-backdrop"
+          aria-label="Close navigation"
+          onClick={() => {
+            setOpen(false);
+            menuButton.current?.focus();
+          }}
+          tabIndex={-1}
+        />
+      )}
+      <aside ref={sidebar} id="workshop-navigation" className={`sidebar ${open ? 'open' : ''}`}>
         <Link href="/dashboard" className="brand">
-          <span>GURKHA</span>
-          <small>AUTOMOTIVE</small>
+          <BrandLogo />
         </Link>
-        <span className="sidebar-caption">WORKSHOP MANAGEMENT</span>
+        <span className="sidebar-caption">Workshop management</span>
         <nav aria-label="Main navigation">
           {nav.map(([url, label, Icon]) => (
             <Link
@@ -48,6 +100,7 @@ export function Shell({
               href={url}
               onClick={() => setOpen(false)}
               className={path.startsWith(url) ? 'active' : ''}
+              aria-current={path.startsWith(url) ? 'page' : undefined}
             >
               <Icon size={18} />
               {label}
@@ -81,23 +134,30 @@ export function Shell({
         <header className="topbar">
           <button
             className="icon-button mobile-menu"
+            ref={menuButton}
             onClick={() => setOpen(!open)}
             aria-label="Toggle navigation"
             aria-expanded={open}
+            aria-controls="workshop-navigation"
           >
             <Menu />
           </button>
-          <span>
+          <Link href="/dashboard" className="mobile-brand">
+            <BrandLogo />
+          </Link>
+          <span className="topbar-context">
             Gurkha Automotive <span className="separator">/</span>{' '}
-            <strong>Service workspace</strong>
+            <strong>{nav.find(([url]) => path.startsWith(url))?.[1] || 'Service records'}</strong>
           </span>
           <span className="topbar-right">
             <span className="workspace-dot" /> Staff access
           </span>
         </header>
-        <main className="content">{children}</main>
+        <main className="content" id="main-content" tabIndex={-1} inert={open}>
+          {children}
+        </main>
         <footer className="app-footer">
-          Gurkha Automotive <span>Service records, thoughtfully organised.</span>
+          Gurkha Automotive <span>Sunshine North, Victoria</span>
         </footer>
       </div>
     </div>

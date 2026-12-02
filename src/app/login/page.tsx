@@ -1,5 +1,5 @@
 import { AuthForm } from '@/components/AuthForm';
-import { Wrench, ShieldCheck, ArrowUpRight } from 'lucide-react';
+import { BrandLogo } from '@/components/BrandLogo';
 import { configured } from '@/lib/config';
 export default async function Login({
   searchParams,
@@ -11,35 +11,30 @@ export default async function Login({
     <main className="login-layout">
       <section className="login-brand">
         <div className="brand">
-          <span>GURKHA</span>
-          <small>AUTOMOTIVE</small>
+          <BrandLogo />
         </div>
         <div>
-          <span className="eyebrow">YOUR WORKSHOP. IN ORDER.</span>
+          <span className="eyebrow">Gurkha Automotive · Staff access</span>
           <h1>
-            Good service starts
+            Your workshop.
             <br />
-            with the details.
+            Every service, recorded.
           </h1>
           <p>
-            One place for your customers, their vehicles,
+            Customers, vehicles and job cards,
             <br />
-            and every service along the way.
+            together in one workspace.
           </p>
-          <div className="login-detail">
-            <Wrench size={20} /> SERVICE · REPAIR · MAINTAIN
-          </div>
+          <div className="login-detail">Service / Repair / Maintenance</div>
         </div>
-        <footer>
-          Sunshine North, Victoria <ArrowUpRight size={16} />
-        </footer>
+        <footer>23 Whitehill Avenue · Sunshine North, Victoria</footer>
       </section>
       <section className="login-panel">
         <div className="login-form">
-          <div className="icon-tile">
-            <ShieldCheck />
+          <div className="login-mobile-brand">
+            <BrandLogo />
           </div>
-          <span className="eyebrow">STAFF WORKSPACE</span>
+          <span className="eyebrow">Staff sign in</span>
           <h2>Welcome back</h2>
           <p className="muted">Sign in to manage your workshop records.</p>
           {!configured() && (

@@ -23,7 +23,7 @@ export default async function Vehicles({
     <>
       <PageHeading
         title="Vehicles"
-        description="Every vehicle. Its owner. Its complete service story."
+        description="Vehicle details, ownership and service records."
         action={
           <Link href="/vehicles/new" className="button primary">
             <Plus size={17} /> Add vehicle
@@ -41,7 +41,7 @@ export default async function Vehicles({
           </Link>
         </div>
         {data.length ? (
-          <div className="table-scroll">
+          <div className="table-scroll" role="region" aria-label="Records" tabIndex={0}>
             <table>
               <thead>
                 <tr>
