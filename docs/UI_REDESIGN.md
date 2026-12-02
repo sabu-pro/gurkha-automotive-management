@@ -1,6 +1,6 @@
 # UI redesign review — 3 December 2026
 
-Branch: `design/workshop-ui-refinement`. Local review only; no push, merge or deployment.
+Reviewed on `design/workshop-ui-refinement`, then merged into `main` and deployed with owner approval. Application release: `20d5bf3`. Netlify production deployment: `6b10253ba8512ebb8db9d7d2`. All four deployed access/browser checks passed.
 
 ## Direction and Unslop audit
 
@@ -44,7 +44,12 @@ The original logo is a lossless crop, with no recolouring, stretching or regener
 The white background preserves the source JPEG's soft edges. Transparent extraction was not used
 because it would alter those edges. The UI asset has a distinct filename so PDF rendering is unchanged.
 
-## Local review
+## Review and live application
+
+Production: <https://gurkha-automotive-management.netlify.app>. Sign in with your real staff account.
+The synthetic preview was stopped after release; it can still be started explicitly for design testing.
+
+### Local review
 
 - Actual application: `npm run dev` → <http://localhost:3000/login> (normal staff authentication).
 - Synthetic UI preview: `node scripts/design-preview.mjs` → <http://127.0.0.1:3001/dashboard>.

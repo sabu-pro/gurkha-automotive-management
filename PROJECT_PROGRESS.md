@@ -84,7 +84,7 @@ Live browser tests cover rejected credentials/non-staff login, successful staff 
 
 ### UI redesign — 3 December 2026
 
-Implemented locally on `design/workshop-ui-refinement`; no push, merge or deployment.
+Initially reviewed on `design/workshop-ui-refinement`; subsequently merged and released with owner approval (see release record below).
 Applied the requested Unslop skill (Damir Sokolovsky, CC BY 4.0), installed in the
 repository's ignored `.agents/skills/unslop` directory. No third-party scripts executed.
 
@@ -129,4 +129,18 @@ build passed. GitHub main was unchanged from the redesign base. The Alex Morgan/
 records belong only to the isolated local preview script: production layouts use the
 authenticated active staff profile and Supabase records. No dummy account is injected
 into the application. No database cleanup or real email delivery is part of this release.
-Push and deployment verification will be recorded after completion.
+Released successfully: commit `20d5bf39593e390077c26c4fa64f04829465cb5a` was
+pushed to GitHub/main and published by Netlify production deployment
+`6b10253ba8512ebb8db9d7d2` (state `ready`, no deployment error).
+The published application is https://gurkha-automotive-management.netlify.app.
+
+Post-deploy checks: all four browser access tests passed on the live origin
+(desktop/mobile login, private redirects, protected APIs/scheduler and reset navigation).
+The original logo loaded through the production image route. Local production browser
+bundles contain none of the isolated preview fixture names. Production configuration
+readback confirmed EMAIL_DELIVERY_ENABLED=false and EMAIL_TEST_MODE=true.
+The isolated localhost:3001 preview was stopped to avoid confusion with the live app.
+No administrator password was requested or used, and authenticated account data was not
+inspected during these read-only deployment checks. The production layout resolves the
+name/role from the authenticated active staff profile; dummy identities are not injected.
+A documentation-only follow-up records these results without rebuilding application code.
