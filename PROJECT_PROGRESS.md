@@ -1,6 +1,6 @@
 # Development progress ? 4 December 2026
 
-Latest: reminder readiness and record lifecycle changes are tested locally; Supabase migration access and production release remain pending. See the final dated section for current results and blockers. Earlier sections are historical.
+Latest: the owner applied the lifecycle migration and hosted checks passed; production release approval remains pending. See the final dated section for current results and blockers. Earlier sections are historical.
 
 ## Current status
 
@@ -147,7 +147,7 @@ inspected during these read-only deployment checks. The production layout resolv
 name/role from the authenticated active staff profile; dummy identities are not injected.
 A documentation-only follow-up records these results without rebuilding application code.
 
-### Reminder readiness and record lifecycle — 4 December 2026
+### Reminder readiness and record lifecycle ï¿½ 4 December 2026
 
 Current release status: implemented and tested locally, **not pushed or deployed**. The lifecycle migration is NOT applied remotely; deploy only after applying it in a coordinated release window. Earlier release entries describe previous deployments, not this change.
 
@@ -156,7 +156,7 @@ Completed this session:
 - Reverified only the owner-confirmed Supabase project using its URL and successful existing credential access. The owner installed the Supabase plugin during this session; plugin discovery confirms installed=true, but no Supabase tools are exposed in this existing chat. Start a new chat in this repository with the installed/connected plugin to continue. No other project or public website was inspected.
 - Read Netlify production configuration without printing credentials. Existing Supabase, Resend, sender and signing values match the local configuration. Disabled delivery is caused by the intentional `EMAIL_DELIVERY_ENABLED=false` flag, with `EMAIL_TEST_MODE=true`; these remain unchanged pending approval.
 - Added the missing production `EMAIL_TEST_RECIPIENT` for the explicitly authorised address. Production readback confirms the variable is present; environment changes take effect on redeployment. No keys were rotated and no subscriptions purchased.
-- Confirmed the existing published Netlify bundle contains `service-reminders`. Its authenticated production endpoint returned HTTP 200 with `disabled:true`. This proves endpoint availability, NOT execution of an actual scheduled invocation. Netlify is configured for 15-minute checks during Melbourne 09:00–16:59.
+- Confirmed the existing published Netlify bundle contains `service-reminders`. Its authenticated production endpoint returned HTTP 200 with `disabled:true`. This proves endpoint availability, NOT execution of an actual scheduled invocation. Netlify is configured for 15-minute checks during Melbourne 09:00ï¿½16:59.
 - Added server-only scheduler telemetry with staff-read RLS and service-only writes. The scheduler will record disabled heartbeats after release without claiming mail. The interface shows missing configuration names, delivery mode, last worker contact/outcome and provider IDs; it does not present manual endpoint contact as proof of cron execution. Missing telemetry schema fails closed before queue processing.
 - Preserved atomic six-calendar-month scheduling, month-end clamping, snapshots, newer-service superseding, consent/opt-outs, frozen payloads, bounded retries and stable provider IDs. Existing real-record reminder review found no Pending/Processing/Failed queue entries; no customer email was sent.
 - Owner explicitly approved deleting only the archived synthetic Demo customer after reviewing its exact ID and zero dependencies. Rechecked the identity, archive timestamp and dependency counts, wrote an approval audit, deleted exactly that customer with database FK protection, and recorded completion. Existing audit history and all other customer records/staff were retained.
@@ -182,3 +182,20 @@ Remaining release work:
 4. Review the queue again immediately before activation, then obtain separate owner approval for real customer delivery. Keep delivery disabled until then. The alternative Cloudflare scheduler remains unused.
 
 No secrets, authorised recipient address, real customer records or private test artifacts were added to Git. Synthetic screenshots/test evidence remain in ignored output/. The exact PDF artwork limitations documented earlier are unchanged; PDF generation code was not modified.
+
+
+### Hosted lifecycle migration verified ? 4 December 2026
+
+The owner reported applying the migration manually. Their CLI login/link now provides access to only the confirmed project; plugin tools remain unavailable in this chat but are no longer a blocker.
+
+- CLI migration history confirms all three local versions match remote, including `20261203090000`.
+- Verified job/reminder archive columns, scheduler telemetry table, RLS enabled, anonymous RPC/table rejection, authenticated lifecycle RPC execution grant, revoked direct authenticated customer archive update, and service-role phone helper execution.
+- Queue review: zero Pending/Processing/Failed entries. Telemetry has zero recorded executions because the new worker code has not been deployed; scheduled execution is still unverified.
+- Completed retained synthetic email-test cleanup in a single transaction: archived only the verified test job and sent reminder, with audit entries and no deletion of historical evidence.
+- Regenerated public TypeScript definitions from the confirmed hosted schema and removed the temporary schema overlay. Existing snapshot refinements remain.
+- Owner-created `supabase/config.jsonc` and `supabase/.gitignore` were left intact and are not included in the agent commit.
+- No GitHub push, production deployment, customer email activation or additional email test was performed. The deployed old archive action remains incompatible with the revoked direct archive privilege until this release is deployed.
+
+The pending release is the reviewed lifecycle/reminder update from local commit `55af6a5` plus this schema-verification follow-up. Next: obtain explicit approval to push the reviewed commits to GitHub/main and deploy once to the existing Netlify management site, with delivery disabled. Then verify deployed workflows and a genuine scheduled disabled heartbeat; inbox receipt and later customer-email activation still need owner confirmation/approval.
+
+Fresh verification after schema regeneration: ESLint, strict TypeScript, all 53 automated tests and the production build passed. Earlier browser/layout checks remain applicable; no runtime UI logic changed in this follow-up.

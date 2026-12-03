@@ -90,6 +90,7 @@ export type Database = {
       };
       job_cards: {
         Row: {
+          archived_at: string | null;
           completed_date: string | null;
           created_at: string;
           created_by: string;
@@ -113,6 +114,7 @@ export type Database = {
         };
         ComputedFields: never;
         Insert: {
+          archived_at?: string | null;
           completed_date?: string | null;
           created_at?: string;
           created_by: string;
@@ -135,6 +137,7 @@ export type Database = {
           version?: number;
         };
         Update: {
+          archived_at?: string | null;
           completed_date?: string | null;
           created_at?: string;
           created_by?: string;
@@ -180,8 +183,40 @@ export type Database = {
           },
         ];
       };
+      reminder_scheduler_state: {
+        Row: {
+          claimed: number;
+          failed: number;
+          id: string;
+          last_finished_at: string | null;
+          last_started_at: string;
+          outcome: string;
+          sent: number;
+        };
+        ComputedFields: never;
+        Insert: {
+          claimed?: number;
+          failed?: number;
+          id: string;
+          last_finished_at?: string | null;
+          last_started_at: string;
+          outcome: string;
+          sent?: number;
+        };
+        Update: {
+          claimed?: number;
+          failed?: number;
+          id?: string;
+          last_finished_at?: string | null;
+          last_started_at?: string;
+          outcome?: string;
+          sent?: number;
+        };
+        Relationships: [];
+      };
       service_reminders: {
         Row: {
+          archived_at: string | null;
           attempts: number;
           created_at: string;
           customer_id: string;
@@ -203,6 +238,7 @@ export type Database = {
         };
         ComputedFields: never;
         Insert: {
+          archived_at?: string | null;
           attempts?: number;
           created_at?: string;
           customer_id: string;
@@ -223,6 +259,7 @@ export type Database = {
           vehicle_id: string;
         };
         Update: {
+          archived_at?: string | null;
           attempts?: number;
           created_at?: string;
           customer_id?: string;
@@ -366,6 +403,7 @@ export type Database = {
       claim_reminders: {
         Args: { p_limit?: number };
         Returns: {
+          archived_at: string | null;
           attempts: number;
           created_at: string;
           customer_id: string;
@@ -402,6 +440,17 @@ export type Database = {
         };
         Returns: undefined;
       };
+      manage_record: {
+        Args: {
+          p_action: string;
+          p_dummy?: boolean;
+          p_expected: Json;
+          p_id: string;
+          p_reason: string;
+          p_table: string;
+        };
+        Returns: undefined;
+      };
       manage_reminder: {
         Args: { p_action: string; p_date?: string; p_id: string };
         Returns: undefined;
@@ -409,6 +458,10 @@ export type Database = {
       normalise_phone: { Args: { value: string }; Returns: string };
       prepare_delivery: {
         Args: { p_id: string; p_lease: string; p_mode: string; p_payload: Json };
+        Returns: Json;
+      };
+      record_dependencies: {
+        Args: { p_id: string; p_table: string };
         Returns: Json;
       };
       save_job: {
