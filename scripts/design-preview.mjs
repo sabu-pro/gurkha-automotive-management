@@ -20,7 +20,7 @@ const reminders=customers.map((c,i)=>({id:'reminder-'+i,customers:c,vehicles:veh
 export async function staff(){return {profile:{full_name:'Alex',role:'admin'},client:{from(table){let rows=location.search.includes('empty=1')?[]:({customers,vehicles,job_cards:jobs,service_reminders:reminders})[table]||[];let single=false;const q=new Proxy({}, {get(_,key){if(key==='then')return done=>Promise.resolve(done({data:single?rows[0]:rows,count:rows.length,error:null}));return (...args)=>{if(key==='single'||key==='maybeSingle')single=true;if(key==='eq')rows=rows.filter(r=>r[args[0]]===args[1]);if(key==='in')rows=rows.filter(r=>args[1].includes(r[args[0]]));return q}}});return q},rpc:async()=>({data:[],error:null})}}}
 `;
 mocks['@/lib/auth'] = fixture;
-const actions = `export const logout=async()=>{}; export const login=async()=>({error:'Synthetic preview: sign in is disabled.'}); export const resetPassword=login; export const updatePassword=login; export const saveCustomer=login; export const saveVehicle=login; export const archiveRecord=login; export const saveJob=login; export const correctJob=login; export const completeJob=login; export const reminderAction=login; export const changeReminder=login; export const changeStaff=login;`;
+const actions = `export const manageRecord=async()=>({success:'Synthetic action only.'}); export const reviewRecord=async(table,id)=>({review:{record:id,label:'Synthetic preview record',vehicles:[],jobs:[],reminders:[]}}); export const logout=async()=>{}; export const login=async()=>({error:'Synthetic preview: sign in is disabled.'}); export const resetPassword=login; export const updatePassword=login; export const saveCustomer=login; export const saveVehicle=login; export const archiveRecord=login; export const saveJob=login; export const correctJob=login; export const completeJob=login; export const reminderAction=login; export const changeReminder=login; export const changeStaff=login;`;
 const entry = `import React from 'react'; import {createRoot} from 'react-dom/client'; import {Shell} from '@/components/Shell';
 import Dashboard from '@/app/(workshop)/dashboard/page'; import Customers from '@/app/(workshop)/customers/page'; import Vehicles from '@/app/(workshop)/vehicles/page'; import Login from '@/app/login/page';
 import History from '@/app/(workshop)/history/page'; import Reminders from '@/app/(workshop)/reminders/page'; import NewJob from '@/app/(workshop)/job-cards/new/page'; import Customer from '@/app/(workshop)/customers/[id]/page'; import Vehicle from '@/app/(workshop)/vehicles/[id]/page'; import Job from '@/app/(workshop)/job-cards/[id]/page'; import Loading from '@/app/(workshop)/loading'; import ErrorPage from '@/app/(workshop)/error'; import {customers,vehicles} from '@/lib/auth';
@@ -33,6 +33,7 @@ await build({
   outfile: 'output/design/preview.js',
   bundle: true,
   define: {
+    'process.env': '{}',
     'process.env.EMAIL_DELIVERY_ENABLED': '"false"',
     'process.env.EMAIL_TEST_MODE': '"true"',
   },

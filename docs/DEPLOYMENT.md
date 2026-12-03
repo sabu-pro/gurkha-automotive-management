@@ -59,7 +59,7 @@ Test mode redirects all mail to the test recipient and labels subjects `[TEST]`;
 
 ## Netlify reminder scheduler
 
-`netlify/functions/service-reminders.mjs` runs on `*/15 * * * *` from `netlify.toml`. Netlify schedules run only on published production deploys. The function exits immediately while `EMAIL_DELIVERY_ENABLED=false`; no customer email is sent. When separately approved and enabled, it calls the exact production `NEXT_PUBLIC_APP_URL` over HTTPS with the server-only `CRON_SECRET` during 09:00?16:59 Australia/Melbourne, including daylight saving changes.
+`netlify/functions/service-reminders.mjs` runs on `*/15 * * * *` from `netlify.toml`. Netlify schedules run only on published production deploys. After the lifecycle release, the function calls the protected endpoint during business hours even while `EMAIL_DELIVERY_ENABLED=false`, recording a disabled heartbeat without claiming or sending any reminders. When separately approved and enabled, it calls the exact production `NEXT_PUBLIC_APP_URL` over HTTPS with the server-only `CRON_SECRET` during 09:00?16:59 Australia/Melbourne, including daylight saving changes.
 
 The trigger has a 25-second HTTP timeout to fit Netlify's 30-second scheduled-function limit, rejects redirects, and never retries an ambiguous call itself. Database leases, frozen payloads, stable provider keys, a maximum of five attempts, and the conservative 23-hour provider-idempotency cutoff own recovery. Each endpoint call claims at most ten reminders. Monitor scheduled-function logs and the Failed reminders list. The schedule is a queue poll: the due date itself is calculated atomically as six calendar months when a service completes.
 
@@ -87,3 +87,13 @@ Install on supported browsers using the address-bar install action or browser me
 Run `npm run lint`, `npm run typecheck`, `npm test`, and `npm run build`. For deployed browser checks set `PLAYWRIGHT_BASE_URL` to the verified production origin; this disables the local test web server. Enable `RUN_LIVE_TESTS=true` only for owner-authorised synthetic workflow tests. These retain synthetic history, archive test customers/vehicles, withdraw consent, deactivate the test staff membership, and ban generated test accounts without deleting hosted data.
 
 Environment changes require a fresh production build. Confirm the deployed login, private-route redirects, unauthenticated API rejection, and disabled reminder endpoint before attempting operational workflows. Auth Site URL/redirect settings require Supabase management access; the scoped database MCP does not provide that API. See `PROJECT_PROGRESS.md` for actual results and remaining blockers.
+
+## Lifecycle and scheduler release prerequisite ? 4 December 2026
+
+Apply `supabase/migrations/20261203090000_record_lifecycle.sql` to the confirmed management project before deploying this code. It adds archive columns, audited admin lifecycle RPCs, scheduler telemetry, and the missing service-role execute grant for the generated phone normalisation column. It revokes direct authenticated archive-column updates; the existing production archive button requires the new code after migration. Coordinate migration and the single approved production deployment in one release window.
+
+Do not publish this release before the migration is verified: list queries use the new archive columns and the worker fails closed if telemetry is unavailable. Regenerate the schema types after applying; the local typed overlay currently describes the new schema. The migration is tested locally with PGlite, not yet applied remotely.
+
+Production `EMAIL_TEST_RECIPIENT` has been configured and requires redeployment to reach the published function. Keep `EMAIL_DELIVERY_ENABLED=false` and `EMAIL_TEST_MODE=true` until approval. Before live activation, inspect all Pending, Failed and Processing records, including archived records; reconcile any attempted/uncertain sends. Synthetic test delivery uses the isolated local process, not production activation. Never use test mode to consume real queued reminders.
+
+After deployment, verify the disabled worker endpoint, then observe a fresh heartbeat from an actual Netlify scheduled invocation during Melbourne business hours and compare its function log. An endpoint heartbeat alone may come from a manual check and does not prove cron execution. Request separate approval to set live delivery and disable test mode. The existing Cloudflare alternative must stay off.

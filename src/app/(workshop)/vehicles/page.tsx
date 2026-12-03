@@ -21,6 +21,11 @@ export default async function Vehicles({
   if (error) throw Error('Vehicles unavailable');
   return (
     <>
+      {query.deleted === '1' && (
+        <p className="notice success" role="status">
+          Record permanently deleted. Audit history retained.
+        </p>
+      )}
       <PageHeading
         title="Vehicles"
         description="Vehicle details, ownership and service records."

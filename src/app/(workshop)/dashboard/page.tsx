@@ -10,15 +10,21 @@ export default async function Dashboard() {
   const results = await Promise.all([
     client.from('customers').select('id', { count: 'exact', head: true }).is('archived_at', null),
     client.from('vehicles').select('id', { count: 'exact', head: true }).is('archived_at', null),
-    client.from('job_cards').select('id', { count: 'exact', head: true }),
+    client.from('job_cards').select('id', { count: 'exact', head: true }).is('archived_at', null),
     client
       .from('service_reminders')
       .select('id', { count: 'exact', head: true })
       .eq('status', 'Pending'),
-    client.from('job_cards').select('*').order('created_at', { ascending: false }).limit(6),
     client
       .from('job_cards')
       .select('*')
+      .is('archived_at', null)
+      .order('created_at', { ascending: false })
+      .limit(6),
+    client
+      .from('job_cards')
+      .select('*')
+      .is('archived_at', null)
       .in('status', ['Pending', 'In Progress'])
       .order('date_in')
       .limit(5),

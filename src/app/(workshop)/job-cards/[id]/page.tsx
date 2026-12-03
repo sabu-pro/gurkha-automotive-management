@@ -1,3 +1,4 @@
+import { RecordActions } from '@/components/RecordActions';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { z } from 'zod';
@@ -134,6 +135,9 @@ export default async function Page({
             <Link href={'/history?vehicle=' + job.vehicle_id}>View complete vehicle history →</Link>
           </p>
         </>
+      )}
+      {profile.role === 'admin' && (
+        <RecordActions table="job_cards" id={id} archived={!!data.archived_at} />
       )}
     </>
   );

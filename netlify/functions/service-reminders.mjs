@@ -1,6 +1,7 @@
 // Netlify invokes scheduled functions only on the published production deploy.
 export default async function serviceReminders() {
-  if (process.env.EMAIL_DELIVERY_ENABLED !== 'true') return;
+  // Contact the endpoint even while disabled so operators can verify the cloud schedule.
+  // The endpoint checks the delivery flag before claiming any reminder.
   const hour = Number(
     new Intl.DateTimeFormat('en-AU', {
       timeZone: 'Australia/Melbourne',

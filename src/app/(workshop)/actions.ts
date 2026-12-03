@@ -96,20 +96,6 @@ export async function saveJob(_: FormState, form: FormData): Promise<FormState> 
   revalidatePath('/', 'layout');
   redirect('/job-cards/' + data + '?saved=1');
 }
-export async function archiveRecord(_: FormState, form: FormData): Promise<FormState> {
-  const { client } = await staff();
-  const table = form.get('table'),
-    id = uuid(form.get('id'));
-  if (!id || (table !== 'customers' && table !== 'vehicles')) return { error: 'Invalid record' };
-  if (form.get('confirm') !== 'on') return { error: 'Confirm archival first.' };
-  const { error } = await client
-    .from(table)
-    .update({ archived_at: new Date().toISOString() })
-    .eq('id', id);
-  if (error) return { error: message(error) };
-  revalidatePath('/', 'layout');
-  return { success: 'Record archived. Historical job cards are preserved.' };
-}
 export async function changeReminder(_: FormState, form: FormData): Promise<FormState> {
   const { client } = await staff();
   const id = uuid(form.get('id'));
@@ -136,4 +122,54 @@ export async function changeStaff(_: FormState, form: FormData): Promise<FormSta
   if (error) return { error: message(error) };
   revalidatePath('/profile');
   return { success: 'Staff access updated.' };
+}
+
+export async function reviewRecord(table: string, id: string) {
+  const { client, profile } = await staff();
+  if (profile.role !== 'admin') return { error: 'Administrator required' };
+  if (!z.uuid().safeParse(id).success) return { error: 'Invalid record' };
+  const { data, error } = await client.rpc('record_dependencies', { p_table: table, p_id: id });
+  return error ? { error: message(error) } : { review: data };
+}
+export async function manageRecord(_: FormState, form: FormData): Promise<FormState> {
+  const { client, profile } = await staff();
+  if (profile.role !== 'admin') return { error: 'Administrator required' };
+  const id = uuid(form.get('id')),
+    table = String(form.get('table')),
+    action = String(form.get('action'));
+  if (!id || form.get('confirm') !== 'on')
+    return { error: 'Review and confirm the affected record.' };
+  let expected;
+  try {
+    expected = JSON.parse(String(form.get('expected')));
+  } catch {
+    return { error: 'Review dependencies first.' };
+  }
+  const { error } = await client.rpc('manage_record', {
+    p_table: table,
+    p_id: id,
+    p_action: action,
+    p_reason: String(form.get('reason') || ''),
+    p_expected: expected,
+    p_dummy: form.get('dummy') === 'on',
+  });
+  if (error) return { error: message(error) };
+  revalidatePath('/', 'layout');
+  if (action === 'delete')
+    redirect(
+      (
+        {
+          customers: '/customers',
+          vehicles: '/vehicles',
+          job_cards: '/history',
+          service_reminders: '/reminders',
+        } as Record<string, string>
+      )[table] + '?deleted=1',
+    );
+  return {
+    success:
+      action === 'restore'
+        ? 'Record restored. Cancelled reminders remain cancelled.'
+        : 'Record archived. Historical information preserved.',
+  };
 }

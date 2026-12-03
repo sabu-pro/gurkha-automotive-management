@@ -1,9 +1,10 @@
+import { RecordActions } from '@/components/RecordActions';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { z } from 'zod';
 import { staff } from '@/lib/auth';
 import { PageHeading, JobsTable } from '@/components/ui';
-import { VehicleForm, ArchiveForm } from '@/components/RecordForms';
+import { VehicleForm } from '@/components/RecordForms';
 import type { Job } from '@/lib/types';
 export default async function Page({
   params,
@@ -15,7 +16,7 @@ export default async function Page({
   const { id } = await params;
   if (!z.uuid().safeParse(id).success) notFound();
   const query = await searchParams,
-    { client } = await staff();
+    { client, profile } = await staff();
   const [v, j, c] = await Promise.all([
     client.from('vehicles').select('*,customers(full_name)').eq('id', id).single(),
     client
@@ -84,10 +85,8 @@ export default async function Page({
         </div>
         <JobsTable jobs={j.data as Job[]} />
       </section>
-      {vehicle.archived_at ? (
-        <p className="notice">This vehicle is archived.</p>
-      ) : (
-        <ArchiveForm id={id} table="vehicles" />
+      {profile.role === 'admin' && (
+        <RecordActions table="vehicles" id={id} archived={!!vehicle.archived_at} />
       )}
     </>
   );

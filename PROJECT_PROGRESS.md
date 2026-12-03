@@ -1,4 +1,6 @@
-# Development progress â€” 2 December 2026
+# Development progress ? 4 December 2026
+
+Latest: reminder readiness and record lifecycle changes are tested locally; Supabase migration access and production release remain pending. See the final dated section for current results and blockers. Earlier sections are historical.
 
 ## Current status
 
@@ -144,3 +146,39 @@ No administrator password was requested or used, and authenticated account data 
 inspected during these read-only deployment checks. The production layout resolves the
 name/role from the authenticated active staff profile; dummy identities are not injected.
 A documentation-only follow-up records these results without rebuilding application code.
+
+### Reminder readiness and record lifecycle — 4 December 2026
+
+Current release status: implemented and tested locally, **not pushed or deployed**. The lifecycle migration is NOT applied remotely; deploy only after applying it in a coordinated release window. Earlier release entries describe previous deployments, not this change.
+
+Completed this session:
+
+- Reverified only the owner-confirmed Supabase project using its URL and successful existing credential access. The owner installed the Supabase plugin during this session; plugin discovery confirms installed=true, but no Supabase tools are exposed in this existing chat. Start a new chat in this repository with the installed/connected plugin to continue. No other project or public website was inspected.
+- Read Netlify production configuration without printing credentials. Existing Supabase, Resend, sender and signing values match the local configuration. Disabled delivery is caused by the intentional `EMAIL_DELIVERY_ENABLED=false` flag, with `EMAIL_TEST_MODE=true`; these remain unchanged pending approval.
+- Added the missing production `EMAIL_TEST_RECIPIENT` for the explicitly authorised address. Production readback confirms the variable is present; environment changes take effect on redeployment. No keys were rotated and no subscriptions purchased.
+- Confirmed the existing published Netlify bundle contains `service-reminders`. Its authenticated production endpoint returned HTTP 200 with `disabled:true`. This proves endpoint availability, NOT execution of an actual scheduled invocation. Netlify is configured for 15-minute checks during Melbourne 09:00–16:59.
+- Added server-only scheduler telemetry with staff-read RLS and service-only writes. The scheduler will record disabled heartbeats after release without claiming mail. The interface shows missing configuration names, delivery mode, last worker contact/outcome and provider IDs; it does not present manual endpoint contact as proof of cron execution. Missing telemetry schema fails closed before queue processing.
+- Preserved atomic six-calendar-month scheduling, month-end clamping, snapshots, newer-service superseding, consent/opt-outs, frozen payloads, bounded retries and stable provider IDs. Existing real-record reminder review found no Pending/Processing/Failed queue entries; no customer email was sent.
+- Owner explicitly approved deleting only the archived synthetic Demo customer after reviewing its exact ID and zero dependencies. Rechecked the identity, archive timestamp and dependency counts, wrote an approval audit, deleted exactly that customer with database FK protection, and recorded completion. Existing audit history and all other customer records/staff were retained.
+- Owner authorised one synthetic email to a nominated address. At 00:06 Melbourne time on 4 December, Resend accepted it in one attempt; the repeated endpoint run sent zero emails. Provider event/inbox receipt is unverified because the existing key is sending-only. This test exercised the existing queue through an isolated local process against the confirmed database; it did not activate production delivery or test the new remote telemetry schema.
+- Synthetic customer and vehicle were archived, consent withdrawn, generated staff membership disabled and Auth login banned. The sent reminder/completed job and audits are retained. New archive columns are not yet on the hosted database, so those two test history rows remain visible until the migration and subsequent archival. Initial cleanup exposed missing service-role EXECUTE permission on `normalise_phone`; cleanup was recovered through the synthetic authenticated staff session, then that session/account was disabled. The new migration fixes the helper grant. The test script now attempts every cleanup operation and records failures honestly.
+- Implemented administrator-only archive/restore for customers, vehicles, jobs/history and reminders; reason, dependency review, confirmation dialog, audit and refresh. Archive cancels pending/failed reminders; restore never revives them. In-flight delivery blocks lifecycle changes. Active lists/search/dashboard exclude archived jobs; history/reminder lists include a recovery toggle.
+- Implemented atomic administrator-only deletion of explicitly attested dummy/accidental leaf records. Dependencies block deletion rather than cascading. Completed jobs and any attempted/sent delivery history cannot be deleted; archive them. Direct staff archive updates are revoked so the audited RPC cannot be bypassed. The lifecycle transaction locks related tables and rejects a changed dependency review.
+
+Actual final checks:
+
+- ESLint and strict TypeScript: passed.
+- Unit/domain/isolated PostgreSQL/worker endpoint tests: **53 passed**. Includes active membership, administrator enforcement, direct-write denial, stale dependency review, audit retention, historical protection, archive/restore, service helper grant, telemetry RLS, disabled/unauthorised worker behaviour, calendar-month and DST/retry regressions. Initial sandbox worker EPERM was resolved by an approved elevated rerun.
+- Production build: passed after final confirmation-dialog change.
+- Production-browser access suite: **4 passed** against a local production server (authentication boundary, protected APIs and mobile login).
+- Synthetic responsive suite: **56 layouts passed** at 1440/1280/768/390px; existing interaction regressions passed. Additional new record-action checks passed at desktop/mobile: dependency review, confirmation cancellation/acceptance, success message and no overflow/browser exceptions. The first dialog check had a test-handler deadlock; correcting the handler produced both passes. Mobile record-action screenshot inspected.
+- Actual controlled email: provider accepted one; duplicate run sent zero. Inbox receipt, actual hosted cron execution and hosted lifecycle migration/operations remain unverified.
+
+Remaining release work:
+
+1. Load the installed Supabase plugin in a new chat and complete any remaining Connect prompt for the confirmed project. Apply and verify `20261203090000_record_lifecycle.sql`, regenerate generated schema types (the typed overlay already describes additions), and archive the retained synthetic job/reminder without deleting delivery history.
+2. Coordinate migration and one approved production release: migration revokes the old direct archive write path, and the new application requires its archive columns. Do not deploy code first. No new push/deploy approval has been assumed from historical approvals.
+3. Verify a real Netlify scheduled invocation and a fresh disabled heartbeat in business hours. Confirm the authorised email arrived.
+4. Review the queue again immediately before activation, then obtain separate owner approval for real customer delivery. Keep delivery disabled until then. The alternative Cloudflare scheduler remains unused.
+
+No secrets, authorised recipient address, real customer records or private test artifacts were added to Git. Synthetic screenshots/test evidence remain in ignored output/. The exact PDF artwork limitations documented earlier are unchanged; PDF generation code was not modified.

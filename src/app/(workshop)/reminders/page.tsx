@@ -1,3 +1,5 @@
+import { emailReadiness } from '@/lib/email/readiness';
+import { RecordActions } from '@/components/RecordActions';
 import { staff } from '@/lib/auth';
 import { PageHeading, Badge, Empty, Pagination } from '@/components/ui';
 import { ReminderControls } from '@/components/ReminderControls';
@@ -8,14 +10,21 @@ export default async function Page({
 }: {
   searchParams: Promise<Record<string, string>>;
 }) {
+  const readiness = emailReadiness();
   const p = await searchParams,
     page = Math.max(1, Number(p.page) || 1),
-    { client } = await staff();
+    { client, profile } = await staff();
+  const heartbeat = await client
+    .from('reminder_scheduler_state')
+    .select('*')
+    .eq('id', 'reminders')
+    .maybeSingle();
   let query = client
     .from('service_reminders')
     .select('*,customers!inner(*),vehicles!inner(*)', { count: 'exact' })
     .order('scheduled_date', { ascending: false })
     .range((page - 1) * 25, page * 25 - 1);
+  if (p.archived !== '1') query = query.is('archived_at', null);
   if (['Pending', 'Processing', 'Sent', 'Failed', 'Cancelled', 'Superseded'].includes(p.status))
     query = query.eq('status', p.status);
   if (p.q) {
@@ -30,6 +39,11 @@ export default async function Page({
   if (error) throw Error('Reminders unavailable');
   return (
     <>
+      {p.deleted === '1' && (
+        <p className="notice success" role="status">
+          Record permanently deleted. Audit history retained.
+        </p>
+      )}
       <PageHeading
         title="Email reminders"
         description="Keep customers on track for their next service."
@@ -41,7 +55,27 @@ export default async function Page({
             : 'Customer delivery is enabled. Only eligible, consented reminders are sent.'
           : 'Delivery is disabled. Reminders can be scheduled and reviewed; no emails will be sent.'}
       </p>
+      {readiness.missing.length > 0 && (
+        <p className="notice">
+          Email configuration incomplete: {readiness.missing.join(', ')}. Delivery must remain
+          disabled until resolved.
+        </p>
+      )}
+      <p className="notice">
+        Scheduler: Netlify is configured to check every 15 minutes, 9am?5pm Melbourne time,
+        independently of the workshop computer.{' '}
+        {!readiness.enabled && 'Processing is paused while delivery is disabled.'}
+      </p>
+      <p className="notice">
+        {heartbeat.error || !heartbeat.data
+          ? 'No scheduler execution recorded. Deployment and scheduler verification are required.'
+          : `Last worker contact: ${new Intl.DateTimeFormat('en-AU', { timeZone: 'Australia/Melbourne', dateStyle: 'medium', timeStyle: 'short' }).format(new Date(heartbeat.data.last_started_at))} Melbourne ? ${heartbeat.data.outcome}. Sent: ${heartbeat.data.sent}; failed: ${heartbeat.data.failed}. This records endpoint execution, including manual checks.`}
+      </p>
       <form className="filter-bar">
+        <label className="checkbox">
+          <input type="checkbox" name="archived" value="1" defaultChecked={p.archived === '1'} />
+          Include archived
+        </label>
         <input
           name="q"
           aria-label="Search reminders"
@@ -92,10 +126,18 @@ export default async function Page({
                       <small>
                         {r.attempts} attempt(s){r.sent_at && ' · ' + formatDate(r.sent_at)}
                       </small>
+                      {r.provider_message_id && <small>Provider ID: {r.provider_message_id}</small>}
                       {r.last_error && <small className="error-text">{r.last_error}</small>}
                     </td>
                     <td>
                       <ReminderControls reminder={r} />
+                      {profile.role === 'admin' && (
+                        <RecordActions
+                          table="service_reminders"
+                          id={r.id}
+                          archived={!!r.archived_at}
+                        />
+                      )}
                     </td>
                   </tr>
                 ))}

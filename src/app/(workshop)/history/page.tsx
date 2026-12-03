@@ -16,6 +16,7 @@ export default async function Page({
     .order('date_in', { ascending: false })
     .order('created_at', { ascending: false })
     .range((page - 1) * 25, page * 25 - 1);
+  if (p.archived !== '1') request = request.is('archived_at', null);
   if (z.uuid().safeParse(p.vehicle).success) request = request.eq('vehicle_id', p.vehicle);
   if (z.uuid().safeParse(p.customer).success) request = request.eq('customer_id', p.customer);
   if (['Pending', 'In Progress', 'Completed'].includes(p.status))
@@ -31,11 +32,20 @@ export default async function Page({
   if (error) throw Error('History unavailable');
   return (
     <>
+      {p.deleted === '1' && (
+        <p className="notice success" role="status">
+          Record permanently deleted. Audit history retained.
+        </p>
+      )}
       <PageHeading
         title="Service history"
         description="A permanent record of every visit to your workshop."
       />
       <form className="filter-bar">
+        <label className="checkbox">
+          <input type="checkbox" name="archived" value="1" defaultChecked={p.archived === '1'} />
+          Include archived
+        </label>
         <input
           name="q"
           aria-label="Search service records"

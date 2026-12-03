@@ -1,9 +1,10 @@
+import { RecordActions } from '@/components/RecordActions';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { z } from 'zod';
 import { staff } from '@/lib/auth';
 import { PageHeading, JobsTable, Badge } from '@/components/ui';
-import { CustomerForm, ArchiveForm } from '@/components/RecordForms';
+import { CustomerForm } from '@/components/RecordForms';
 import { formatDate } from '@/lib/validation';
 import type { Job } from '@/lib/types';
 export default async function Page({
@@ -16,7 +17,7 @@ export default async function Page({
   const { id } = await params;
   if (!z.uuid().safeParse(id).success) notFound();
   const query = await searchParams,
-    { client } = await staff();
+    { client, profile } = await staff();
   const [c, v, j] = await Promise.all([
     client.from('customers').select('*').eq('id', id).single(),
     client.from('vehicles').select('*').eq('customer_id', id),
@@ -109,10 +110,8 @@ export default async function Page({
         </div>
         <JobsTable jobs={j.data as Job[]} />
       </section>
-      {customer.archived_at ? (
-        <p className="notice">This customer is archived.</p>
-      ) : (
-        <ArchiveForm table="customers" id={id} />
+      {profile.role === 'admin' && (
+        <RecordActions table="customers" id={id} archived={!!customer.archived_at} />
       )}
     </>
   );

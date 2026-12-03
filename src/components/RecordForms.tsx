@@ -3,7 +3,7 @@ import { useActionState, useEffect, useRef, useState, useCallback } from 'react'
 import { CustomerLookup } from '@/components/CustomerLookup';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
-import { saveCustomer, saveVehicle, archiveRecord, type FormState } from '@/app/(workshop)/actions';
+import { saveCustomer, saveVehicle, type FormState } from '@/app/(workshop)/actions';
 import type { Customer, Vehicle } from '@/lib/types';
 export function Feedback({ state }: { state: FormState }) {
   return (
@@ -251,29 +251,5 @@ export function FuelSelect({ value }: { value?: string | null }) {
         <option key={v}>{v}</option>
       ))}
     </select>
-  );
-}
-export function ArchiveForm({ id, table }: { id: string; table: 'customers' | 'vehicles' }) {
-  const [state, action, pending] = useActionState(archiveRecord, {});
-  return (
-    <details className="archive-box">
-      <summary>Archive this record</summary>
-      <form action={action} className="stack">
-        <input type="hidden" name="id" value={id} />
-        <input type="hidden" name="table" value={table} />
-        <p>
-          Hide this record from active lists and cancel outstanding reminders. Service history will
-          remain available.
-        </p>
-        <label className="checkbox">
-          <input name="confirm" type="checkbox" required /> I confirm this record should be
-          archived.
-        </label>
-        <Feedback state={state} />
-        <button disabled={pending} className="button danger">
-          Archive record
-        </button>
-      </form>
-    </details>
   );
 }

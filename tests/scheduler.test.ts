@@ -19,11 +19,11 @@ function setup(date: string) {
 }
 
 describe('Netlify reminder scheduler', () => {
-  it('makes no network request while delivery is disabled', async () => {
+  it('contacts the protected endpoint for telemetry while delivery is disabled', async () => {
     const fetch = setup('2026-12-01T22:00:00Z');
     vi.stubEnv('EMAIL_DELIVERY_ENABLED', 'false');
     await serviceReminders();
-    expect(fetch).not.toHaveBeenCalled();
+    expect(fetch).toHaveBeenCalledOnce();
   });
   it.each(['2026-12-01T22:00:00Z', '2026-06-01T23:00:00Z'])(
     'runs at Melbourne 09:00 across DST: %s',

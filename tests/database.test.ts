@@ -42,8 +42,16 @@ beforeAll(async () => {
   await db.exec(
     `create role anon;create role authenticated;create role service_role bypassrls;create schema auth;create table auth.users(id uuid primary key);create function auth.uid() returns uuid language sql stable as $$select nullif(current_setting('request.jwt.claim.sub',true),'')::uuid$$;grant usage on schema auth to authenticated,anon,service_role;grant execute on function auth.uid() to authenticated,anon,service_role;`,
   );
-  await db.exec(readFileSync('supabase/migrations/20261202050421_gurkha_management_initial.sql', 'utf8'));
-  await db.exec(readFileSync('supabase/migrations/20261202050607_gurkha_security_and_search_indexes.sql', 'utf8'));
+  await db.exec(
+    readFileSync('supabase/migrations/20261202050421_gurkha_management_initial.sql', 'utf8'),
+  );
+  await db.exec(
+    readFileSync(
+      'supabase/migrations/20261202050607_gurkha_security_and_search_indexes.sql',
+      'utf8',
+    ),
+  );
+  await db.exec(readFileSync('supabase/migrations/20261203090000_record_lifecycle.sql', 'utf8'));
   await db.exec(
     `insert into auth.users values('${admin}'),('${staff}'),('${outsider}');insert into public.staff_profiles(id,full_name,role) values('${admin}','Test Admin','admin'),('${staff}','Test Staff','staff');`,
   );
@@ -314,11 +322,183 @@ describe.sequential('PostgreSQL schema, RLS and workflows', () => {
       db.query(`select public.manage_reminder($1,'retry')`, [first.id]),
     ).rejects.toThrow();
   });
+  it('requires admin and a fresh dependency review for record lifecycle actions', async () => {
+    await identity(admin);
+    const review = (
+      await db.query<{ d: unknown }>('select public.record_dependencies($1,$2) d', [
+        'customers',
+        customer,
+      ])
+    ).rows[0].d;
+    await identity(staff);
+    await expect(
+      db.query(
+        "select public.manage_record('customers',$1,'archive','Synthetic lifecycle test',$2,false)",
+        [customer, JSON.stringify(review)],
+      ),
+    ).rejects.toThrow('administrator');
+    await expect(
+      db.query('update public.customers set archived_at=now() where id=$1', [customer]),
+    ).rejects.toThrow();
+    await identity(admin);
+    await expect(
+      db.query(
+        "select public.manage_record('customers',$1,'archive','Synthetic lifecycle test','{}',false)",
+        [customer],
+      ),
+    ).rejects.toThrow('Dependencies changed');
+    await db.query(
+      "select public.manage_record('customers',$1,'archive','Synthetic lifecycle test',$2,false)",
+      [customer, JSON.stringify(review)],
+    );
+    expect(
+      (
+        await db.query<{ archived_at: string }>(
+          'select archived_at from public.customers where id=$1',
+          [customer],
+        )
+      ).rows[0].archived_at,
+    ).toBeTruthy();
+    const next = (
+      await db.query<{ d: unknown }>("select public.record_dependencies('customers',$1) d", [
+        customer,
+      ])
+    ).rows[0].d;
+    await db.query(
+      "select public.manage_record('customers',$1,'restore','Synthetic restore test',$2,false)",
+      [customer, JSON.stringify(next)],
+    );
+    expect(
+      (
+        await db.query<{ archived_at: string | null }>(
+          'select archived_at from public.customers where id=$1',
+          [customer],
+        )
+      ).rows[0].archived_at,
+    ).toBeNull();
+    await expect(
+      db.query(
+        "select public.manage_record('customers',$1,'delete','Synthetic deletion test',$2,true)",
+        [customer, JSON.stringify(next)],
+      ),
+    ).rejects.toThrow('dependencies');
+  });
+  it('deletes only reviewed accidental leaves and retains an audit trail', async () => {
+    await identity(admin);
+    const id = (
+      await db.query<{ id: string }>(
+        "insert into public.customers(full_name,phone) values('Synthetic accidental record','0400000000') returning id",
+      )
+    ).rows[0].id;
+    const review = (
+      await db.query<{ d: unknown }>("select public.record_dependencies('customers',$1) d", [id])
+    ).rows[0].d;
+    await expect(
+      db.query(
+        "select public.manage_record('customers',$1,'delete','Synthetic cleanup test',$2,false)",
+        [id, JSON.stringify(review)],
+      ),
+    ).rejects.toThrow('dummy');
+    await db.query(
+      "select public.manage_record('customers',$1,'delete','Synthetic cleanup test',$2,true)",
+      [id, JSON.stringify(review)],
+    );
+    expect((await db.query('select id from public.customers where id=$1', [id])).rows).toHaveLength(
+      0,
+    );
+    expect(
+      (
+        await db.query("select id from public.audit_logs where entity_id=$1 and action='DELETE'", [
+          id,
+        ])
+      ).rows,
+    ).toHaveLength(1);
+  });
+  it('protects completed jobs and delivery history from permanent deletion', async () => {
+    await identity(admin);
+    const attempted = (
+      await db.query<{ id: string }>(
+        'select id from public.service_reminders where attempts>0 limit 1',
+      )
+    ).rows[0].id;
+    for (const [table, id] of [
+      ['job_cards', job],
+      ['service_reminders', attempted],
+    ]) {
+      const review = (
+        await db.query<{ d: unknown }>('select public.record_dependencies($1,$2) d', [table, id])
+      ).rows[0].d;
+      await expect(
+        db.query(
+          "select public.manage_record($1,$2,'delete','Synthetic protection test',$3,true)",
+          [table, id, JSON.stringify(review)],
+        ),
+      ).rejects.toThrow();
+    }
+  });
+  it('archives and restores completed history without editing snapshots or reviving reminders', async () => {
+    await identity(admin);
+    const before = (
+      await db.query<{ customer_snapshot: unknown }>(
+        'select customer_snapshot from public.job_cards where id=$1',
+        [job],
+      )
+    ).rows[0];
+    for (const action of ['archive', 'restore']) {
+      const review = (
+        await db.query<{ d: unknown }>("select public.record_dependencies('job_cards',$1) d", [job])
+      ).rows[0].d;
+      await db.query(
+        "select public.manage_record('job_cards',$1,$2,'Synthetic history lifecycle',$3,false)",
+        [job, action, JSON.stringify(review)],
+      );
+      if (action === 'archive') {
+        await expect(
+          db.query("select public.save_job($1,$2,2,'Synthetic archived edit')", [
+            JSON.stringify(jobData()),
+            job,
+          ]),
+        ).rejects.toThrow();
+      }
+    }
+    expect(
+      (
+        await db.query<{ customer_snapshot: unknown }>(
+          'select customer_snapshot from public.job_cards where id=$1',
+          [job],
+        )
+      ).rows[0],
+    ).toEqual(before);
+    expect(
+      (
+        await db.query(
+          "select id from public.service_reminders where job_card_id=$1 and status in ('Pending','Processing')",
+          [job],
+        )
+      ).rows,
+    ).toHaveLength(0);
+  });
+  it('allows service maintenance of generated customer columns and restricts telemetry writes', async () => {
+    await identity(null, 'service_role');
+    await db.query('update public.customers set archived_at=now() where id=$1', [customer]);
+    await db.query(
+      "insert into public.reminder_scheduler_state(id,last_started_at,outcome) values('reminders',now(),'Disabled')",
+    );
+    await identity(staff);
+    expect((await db.query('select * from public.reminder_scheduler_state')).rows).toHaveLength(1);
+    await expect(
+      db.query("update public.reminder_scheduler_state set outcome='Succeeded'"),
+    ).rejects.toThrow();
+  });
   it('revokes staff access immediately when inactive', async () => {
     await identity(admin);
     await db.query('select public.set_staff_access($1,$2,$3)', [staff, 'staff', false]);
     await identity(staff);
     expect((await db.query('select * from public.customers')).rows).toHaveLength(0);
     await expect(save(jobData())).rejects.toThrow('Staff access required');
+    await expect(
+      db.query("select public.record_dependencies('customers',$1)", [customer]),
+    ).rejects.toThrow('Staff access required');
+    expect((await db.query('select * from public.reminder_scheduler_state')).rows).toHaveLength(0);
   });
 });

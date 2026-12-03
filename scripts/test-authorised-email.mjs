@@ -1,4 +1,4 @@
-// Explicit owner authorisation required: creates/removes synthetic fixtures and sends one test email.
+// Explicit owner authorisation required: creates/archives synthetic fixtures and sends one test email.
 import nextEnv from '@next/env';
 import { createClient } from '@supabase/supabase-js';
 import { Resend } from 'resend';
@@ -24,7 +24,7 @@ const session = createClient(
 );
 const tag = 'MAILQA' + randomBytes(3).toString('hex').toUpperCase(),
   password = randomBytes(32).toString('base64url');
-let user, customer, vehicle, job, server;
+let user, customer, vehicle, job, server, result;
 function check(result, stage) {
   if (result.error) throw Error(stage + ' failed');
   return result.data;
@@ -93,12 +93,11 @@ try {
     await service
       .from('service_reminders')
       .select('id,job_card_id')
-      .eq('status', 'Pending')
-      .lte('scheduled_date', new Date().toISOString().slice(0, 10)),
+      .in('status', ['Pending', 'Failed', 'Processing']),
     'Due queue inspection',
   );
   if (due.length !== 1 || due[0].job_card_id !== job)
-    throw Error('Refusing test: queue contains other due reminders');
+    throw Error('Refusing test: queue contains other pending or retryable reminders');
   server = spawn(process.execPath, ['node_modules/next/dist/bin/next', 'dev', '--port', '3011'], {
     env: {
       ...process.env,
@@ -150,7 +149,7 @@ try {
   const provider = await new Resend(process.env.RESEND_API_KEY).emails.get(
     record.provider_message_id,
   );
-  const result = {
+  result = {
     synthetic: true,
     recipient,
     providerAccepted: true,
@@ -160,12 +159,11 @@ try {
     duplicateRunSent: repeated.sent,
     attempts: record.attempts,
     queue: stats,
-    cleanup: 'synthetic fixtures removed in finally',
+    cleanup: 'pending',
     timestamp: new Date().toISOString(),
   };
   mkdirSync('output', { recursive: true });
   writeFileSync('output/email-test-result.json', JSON.stringify(result, null, 2));
-  console.log(JSON.stringify(result));
 } finally {
   if (server?.pid) {
     if (process.platform === 'win32')
@@ -175,23 +173,65 @@ try {
       });
     else server.kill();
   }
-  if (vehicle) {
-    check(
-      await service.from('service_reminders').delete().eq('vehicle_id', vehicle.id),
-      'Reminder cleanup',
+  const cleanupErrors = [];
+  async function cleanup(task, label) {
+    try {
+      const r = await task();
+      if (r.error) cleanupErrors.push(label);
+    } catch {
+      cleanupErrors.push(label);
+    }
+  }
+  if (vehicle)
+    await cleanup(
+      () =>
+        service
+          .from('vehicles')
+          .update({ archived_at: new Date().toISOString() })
+          .eq('id', vehicle.id),
+      'archive vehicle',
     );
-    check(await service.from('job_cards').delete().eq('vehicle_id', vehicle.id), 'Job cleanup');
-    check(await service.from('vehicles').delete().eq('id', vehicle.id), 'Vehicle cleanup');
-  }
   if (customer)
-    check(await service.from('customers').delete().eq('id', customer.id), 'Customer cleanup');
+    await cleanup(
+      () =>
+        service
+          .from('customers')
+          .update({ archived_at: new Date().toISOString(), reminder_consent: false })
+          .eq('id', customer.id),
+      'archive customer',
+    );
+  if (job)
+    await cleanup(
+      () =>
+        service.from('job_cards').update({ archived_at: new Date().toISOString() }).eq('id', job),
+      'archive job',
+    );
+  if (job)
+    await cleanup(
+      () =>
+        service
+          .from('service_reminders')
+          .update({ archived_at: new Date().toISOString() })
+          .eq('job_card_id', job),
+      'archive reminder',
+    );
   if (user) {
-    await service.from('audit_logs').delete().eq('actor_id', user.id);
-    await service
-      .from('audit_logs')
-      .delete()
-      .in('entity_id', [user.id, customer?.id, vehicle?.id, job].filter(Boolean));
-    await service.from('staff_profiles').delete().eq('id', user.id);
-    check(await service.auth.admin.deleteUser(user.id), 'Test account cleanup');
+    await cleanup(
+      () => service.from('staff_profiles').update({ active: false }).eq('id', user.id),
+      'disable staff',
+    );
+    await cleanup(
+      () => service.auth.admin.updateUserById(user.id, { ban_duration: '876000h' }),
+      'disable login',
+    );
   }
+  if (result) {
+    result.cleanup = cleanupErrors.length
+      ? 'Incomplete: ' + cleanupErrors.join(', ')
+      : 'Synthetic records archived; login disabled; delivery and audit history retained';
+    writeFileSync('output/email-test-result.json', JSON.stringify(result, null, 2));
+    console.log(JSON.stringify(result));
+  }
+  if (cleanupErrors.length)
+    throw Error('Synthetic cleanup incomplete: ' + cleanupErrors.join(', '));
 }

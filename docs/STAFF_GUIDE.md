@@ -39,3 +39,11 @@ Withdrawal of email consent cancels unsent reminders. Changing an email also can
 ## Connection and security
 
 If a save fails, do not assume the record was saved. Check the error, restore connectivity, and retry; job creation reuses its submission key to avoid duplicate visits. Sign out on shared computers. Never share staff credentials or download customer PDFs onto untrusted devices. Report suspected unauthorised access to the owner.
+
+## Archive, restore and accidental entries
+
+Administrators can open Record actions on customer, vehicle and job-card detail pages and reminder rows. Review the named record and its dependencies, supply a reason, choose the action and confirm the dialog. Database permissions enforce the administrator requirement. Archive hides that record from active lists and cancels outstanding reminders; linked history is preserved. Restore makes the record visible again but never restarts cancelled mail. Use Include archived in Customers, Vehicles, Service History or Email Reminders to find records for restoration.
+
+Permanent deletion requires explicit dummy/accidental-entry confirmation. Dependencies block deletion and must be reviewed individually. Completed job cards and any attempted delivery history are retained, even for dummy records; archive these instead. A delivery currently in progress blocks lifecycle changes until reconciled. Each successful lifecycle action retains an audit entry. Restoring a vehicle may fail if its registration or VIN now conflicts with another active record.
+
+Sent means accepted by the provider, not confirmed inbox receipt. The reminder list displays the provider message ID and the last recorded worker contact. Missing, old, Running or Failed telemetry needs review; it must not be mistaken for successful daily scheduling.

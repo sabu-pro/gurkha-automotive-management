@@ -22,6 +22,11 @@ export default async function Customers({
   if (error) throw Error('Customers unavailable');
   return (
     <>
+      {query.deleted === '1' && (
+        <p className="notice success" role="status">
+          Record permanently deleted. Audit history retained.
+        </p>
+      )}
       <PageHeading
         title="Customers"
         description="Contact details, vehicles and reminder consent."

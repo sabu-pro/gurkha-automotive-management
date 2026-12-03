@@ -44,6 +44,8 @@ export type Job = {
   created_at: string;
 };
 export type Reminder = {
+  archived_at?: string | null;
+  provider_message_id?: string | null;
   id: string;
   customer_id: string;
   vehicle_id: string;
