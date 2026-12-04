@@ -14,6 +14,7 @@ export default async function Dashboard() {
     client
       .from('service_reminders')
       .select('id', { count: 'exact', head: true })
+      .is('archived_at', null)
       .eq('status', 'Pending'),
     client
       .from('job_cards')
@@ -31,6 +32,7 @@ export default async function Dashboard() {
     client
       .from('service_reminders')
       .select('*,customers(*),vehicles(*)')
+      .is('archived_at', null)
       .eq('status', 'Pending')
       .order('scheduled_date')
       .limit(4),

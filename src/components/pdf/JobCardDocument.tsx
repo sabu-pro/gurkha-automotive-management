@@ -116,7 +116,7 @@ export function JobCardDocument({
 }) {
   const c = job.customer_snapshot,
     v = job.vehicle_snapshot,
-    logo = path.join(process.cwd(), 'public/branding/gurkha-logo.png'),
+    logo = fs.readFileSync(path.join(process.cwd(), 'public/branding/gurkha-logo-ui.png')),
     watermark = path.join(process.cwd(), 'public/branding/khukuri-watermark.png');
   return (
     <Document title={`Gurkha Automotive Job Card ${job.job_number}`} author="Gurkha Automotive">
@@ -132,15 +132,11 @@ export function JobCardDocument({
         <View fixed>
           <View style={s.header}>
             <View>
-              {fs.existsSync(logo) ? (
-                <Image aria-label="Gurkha Automotive original logo" src={logo} style={s.logo} />
-              ) : (
-                <>
-                  <Text style={s.brand}>GURKHA</Text>
-                  <Text style={s.automotive}>AUTOMOTIVE</Text>
-                  <Text style={s.tagline}>SERVICE • REPAIR • MAINTAIN</Text>
-                </>
-              )}
+              <Image
+                aria-label="Gurkha Automotive original logo"
+                src={{ data: logo, format: 'png' }}
+                style={s.logo}
+              />
             </View>
             <View>
               <Text style={s.title}>JOB CARD</Text>

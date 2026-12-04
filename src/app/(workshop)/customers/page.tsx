@@ -1,4 +1,5 @@
 import Link from 'next/link';
+import { ArchiveFilter } from '@/components/ArchiveFilter';
 import { Plus } from 'lucide-react';
 import { staff } from '@/lib/auth';
 import { GlobalSearch } from '@/components/GlobalSearch';
@@ -42,9 +43,7 @@ export default async function Customers({
           <h2>
             Customer directory <span className="count">{count}</span>
           </h2>
-          <Link href={query.archived === '1' ? '/customers' : '/customers?archived=1'}>
-            {query.archived === '1' ? 'Active only' : 'Include archived'}
-          </Link>
+          <ArchiveFilter base="/customers" includeArchived={query.archived === '1'} />
         </div>
         {data.length ? (
           <div className="table-scroll" role="region" aria-label="Records" tabIndex={0}>

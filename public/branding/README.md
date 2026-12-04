@@ -5,7 +5,7 @@ Do not fabricate the logo or crossed-Khukuri watermark.
 
 Once the owner supplies the authoritative image, preserve it as original-job-card.png.
 Extract the original logo as gurkha-logo.png and watermark as khukuri-watermark.png without redesigning them.
-The PDF loads these files when present; its current text identity is a temporary fallback, not the exact branded final artwork.
+The optional watermark loads when present. The PDF now embeds the supplied application logo described below; the exact paper reference and standalone watermark have not been supplied.
 The owner confirmed the address as 23 Whitehill Avenue, Sunshine North.
 
 
@@ -15,5 +15,7 @@ The owner confirmed the address as 23 Whitehill Avenue, Sunshine North.
 `gurkha-logo-original.jpeg` (left 94, top 718). The phone controls and
 surrounding whitespace were removed. No logo pixels were redrawn, recoloured
 or stretched. Its white background is deliberately retained to preserve the
-soft JPEG edges; it is displayed on white surfaces. This UI-only filename
-does not activate or change the existing PDF logo fallback.
+soft JPEG edges; it is displayed on white surfaces. Both the sidebar and job
+card PDF use this exact file. PDF generation reads its PNG bytes from the
+server bundle and fails if the asset is missing, rather than silently replacing
+it with text. Next.js output tracing includes public/branding and public/fonts.
