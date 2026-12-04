@@ -38,11 +38,12 @@ describe('Netlify reminder scheduler', () => {
     },
   );
   it.each(['2026-12-01T21:59:00Z', '2026-12-02T06:00:00Z'])(
-    'does not run outside business hours: %s',
+    'requests only a heartbeat outside business hours: %s',
     async (date) => {
       const fetch = setup(date);
       await serviceReminders();
-      expect(fetch).not.toHaveBeenCalled();
+      expect(fetch).toHaveBeenCalledOnce();
+      expect(fetch.mock.calls[0][1].headers['X-Reminder-Heartbeat-Only']).toBe('1');
     },
   );
   it('rejects HTTP before transmitting the scheduler secret', async () => {

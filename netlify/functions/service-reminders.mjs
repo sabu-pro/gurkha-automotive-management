@@ -9,7 +9,7 @@ export default async function serviceReminders() {
       hourCycle: 'h23',
     }).format(new Date()),
   );
-  if (hour < 9 || hour >= 17) return;
+  const heartbeatOnly = hour < 9 || hour >= 17;
   const origin = new URL(process.env.NEXT_PUBLIC_APP_URL || '');
   if (origin.protocol !== 'https:' || origin.username || origin.password)
     throw new Error('Configure the production HTTPS application URL');
@@ -20,7 +20,10 @@ export default async function serviceReminders() {
   const response = await fetch(new URL('/api/cron/reminders', origin), {
     method: 'POST',
     redirect: 'error',
-    headers: { Authorization: 'Bearer ' + secret },
+    headers: {
+      Authorization: 'Bearer ' + secret,
+      ...(heartbeatOnly ? { 'X-Reminder-Heartbeat-Only': '1' } : {}),
+    },
     signal: AbortSignal.timeout(25000),
   });
   if (!response.ok) throw new Error('Reminder endpoint failed: ' + response.status);

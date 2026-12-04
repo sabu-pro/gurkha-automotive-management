@@ -62,14 +62,14 @@ export default async function Page({
         </p>
       )}
       <p className="notice">
-        Scheduler: Netlify is configured to check every 15 minutes, 9am?5pm Melbourne time,
-        independently of the workshop computer.{' '}
+        Scheduler: Netlify checks every 15 minutes. Email processing runs 9am–5pm Melbourne time;
+        outside those hours it records a health check only.{' '}
         {!readiness.enabled && 'Processing is paused while delivery is disabled.'}
       </p>
       <p className="notice">
         {heartbeat.error || !heartbeat.data
           ? 'No scheduler execution recorded. Deployment and scheduler verification are required.'
-          : `Last worker contact: ${new Intl.DateTimeFormat('en-AU', { timeZone: 'Australia/Melbourne', dateStyle: 'medium', timeStyle: 'short' }).format(new Date(heartbeat.data.last_started_at))} Melbourne ? ${heartbeat.data.outcome}. Sent: ${heartbeat.data.sent}; failed: ${heartbeat.data.failed}. This records endpoint execution, including manual checks.`}
+          : `Last worker contact: ${new Intl.DateTimeFormat('en-AU', { timeZone: 'Australia/Melbourne', dateStyle: 'medium', timeStyle: 'short' }).format(new Date(heartbeat.data.last_started_at))} Melbourne — ${heartbeat.data.outcome}. Sent: ${heartbeat.data.sent}; failed: ${heartbeat.data.failed}. This records endpoint execution, including manual checks.`}
       </p>
       <form className="filter-bar">
         <label className="checkbox">

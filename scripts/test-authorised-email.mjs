@@ -79,12 +79,12 @@ try {
         vehicle_id: vehicle.id,
         odometer: 12345,
         fuel_level: '1/2',
-        date_in: '2026-05-01',
+        date_in: '2026-05-31',
         customer_request: 'Authorised synthetic reminder delivery test',
         technician_notes: 'No real service performed.',
         technician_name: 'Test technician',
         status: 'Completed',
-        completed_date: '2026-05-01',
+        completed_date: '2026-05-31',
       },
     }),
     'Test job completion',
@@ -92,19 +92,20 @@ try {
   const due = check(
     await service
       .from('service_reminders')
-      .select('id,job_card_id')
+      .select('id,job_card_id,scheduled_date')
       .in('status', ['Pending', 'Failed', 'Processing']),
     'Due queue inspection',
   );
   if (due.length !== 1 || due[0].job_card_id !== job)
     throw Error('Refusing test: queue contains other pending or retryable reminders');
+  if (due[0].scheduled_date !== '2026-11-30') throw Error('Six-calendar-month scheduling failed');
   server = spawn(process.execPath, ['node_modules/next/dist/bin/next', 'dev', '--port', '3011'], {
     env: {
       ...process.env,
       EMAIL_DELIVERY_ENABLED: 'true',
       EMAIL_TEST_MODE: 'true',
       EMAIL_TEST_RECIPIENT: recipient,
-      NEXT_PUBLIC_APP_URL: 'http://localhost:3011',
+      NEXT_PUBLIC_APP_URL: process.env.NEXT_PUBLIC_APP_URL,
     },
     stdio: 'ignore',
     windowsHide: true,
@@ -158,6 +159,9 @@ try {
       : provider.data?.last_event,
     duplicateRunSent: repeated.sent,
     attempts: record.attempts,
+    completedDate: '2026-05-31',
+    scheduledDate: due[0].scheduled_date,
+    execution: 'local worker with explicitly supplied production configuration',
     queue: stats,
     cleanup: 'pending',
     timestamp: new Date().toISOString(),
@@ -230,7 +234,7 @@ try {
       ? 'Incomplete: ' + cleanupErrors.join(', ')
       : 'Synthetic records archived; login disabled; delivery and audit history retained';
     writeFileSync('output/email-test-result.json', JSON.stringify(result, null, 2));
-    console.log(JSON.stringify(result));
+    console.log(JSON.stringify({ ...result, recipient: '[authorised test recipient]' }));
   }
   if (cleanupErrors.length)
     throw Error('Synthetic cleanup incomplete: ' + cleanupErrors.join(', '));

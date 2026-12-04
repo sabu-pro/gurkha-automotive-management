@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { emailReadiness } from '../src/lib/email/readiness';
+import { emailReadiness, validSender } from '../src/lib/email/readiness';
 const env = {
   NODE_ENV: 'test',
   RESEND_API_KEY: 'synthetic',
@@ -13,6 +13,27 @@ const env = {
   EMAIL_TEST_MODE: 'true',
 } as NodeJS.ProcessEnv;
 describe('email readiness', () => {
+  it.each([
+    'service@example.test',
+    'Gurkha Automotive <service@mail.gurkhaautomotive.com.au>',
+    '"Gurkha Automotive" <service@example.test>',
+  ])('accepts Resend sender syntax: %s', (sender) => {
+    expect(validSender(sender)).toBe(true);
+    expect(
+      emailReadiness({ ...env, EMAIL_TEST_MODE: 'false', RESEND_FROM_EMAIL: sender }).missing,
+    ).toEqual([]);
+  });
+  it.each([
+    '',
+    'invalid',
+    'Name <invalid>',
+    'Name <a@example.test>, Other <b@example.test>',
+    'Name <a@example.test> trailing',
+    'Name\r\nBcc: victim@example.test <a@example.test>',
+    '<a@example.test>',
+  ])('rejects malformed or injected senders: %s', (sender) =>
+    expect(validSender(sender)).toBe(false),
+  );
   it('reports the missing test recipient without enabling delivery', () => {
     expect(emailReadiness(env)).toEqual({
       enabled: false,

@@ -6,6 +6,7 @@ import { reminderEmail, type EmailPayload } from '@/lib/email/template';
 import { optOutToken, validBearer } from '@/lib/email/token';
 import { processQueue } from '@/lib/email/processor';
 import { providerFailure } from '@/lib/email/provider-error';
+import { emailReadiness } from '@/lib/email/readiness';
 import type { Reminder } from '@/lib/types';
 export const runtime = 'nodejs';
 export const maxDuration = 60;
@@ -15,34 +16,28 @@ export async function POST(request: Request) {
   const client = adminDb();
   const started = new Date().toISOString();
   const disabled = process.env.EMAIL_DELIVERY_ENABLED !== 'true';
-  const heartbeat = await client
-    .from('reminder_scheduler_state')
-    .upsert({
-      id: 'reminders',
-      last_started_at: started,
-      last_finished_at: disabled ? started : null,
-      outcome: disabled ? 'Disabled' : 'Running',
-      claimed: 0,
-      sent: 0,
-      failed: 0,
-    });
+  const heartbeatOnly = request.headers.get('x-reminder-heartbeat-only') === '1';
+  const heartbeat = await client.from('reminder_scheduler_state').upsert({
+    id: 'reminders',
+    last_started_at: started,
+    last_finished_at: disabled || heartbeatOnly ? started : null,
+    outcome: disabled ? 'Disabled' : heartbeatOnly ? 'Succeeded' : 'Running',
+    claimed: 0,
+    sent: 0,
+    failed: 0,
+  });
   if (heartbeat.error)
     return Response.json(
       { error: 'Scheduler schema unavailable; apply the lifecycle migration before activation' },
       { status: 503 },
     );
-  if (disabled) return Response.json({ disabled: true });
+  if (disabled)
+    return Response.json({ disabled: true, configurationMissing: emailReadiness().missing });
   const test = process.env.EMAIL_TEST_MODE !== 'false',
     recipient = process.env.EMAIL_TEST_RECIPIENT,
     from = process.env.RESEND_FROM_EMAIL,
     secret = process.env.UNSUBSCRIBE_SECRET;
-  if (
-    !process.env.RESEND_API_KEY ||
-    !from ||
-    !secret ||
-    secret.length < 32 ||
-    (test && !z.email().safeParse(recipient).success)
-  ) {
+  if (emailReadiness().missing.length || !from || !secret) {
     await client
       .from('reminder_scheduler_state')
       .update({ outcome: 'Failed', last_finished_at: new Date().toISOString() })
@@ -50,6 +45,7 @@ export async function POST(request: Request) {
       .eq('last_started_at', started);
     return Response.json({ error: 'Email configuration incomplete' }, { status: 503 });
   }
+  if (heartbeatOnly) return Response.json({ heartbeatOnly: true });
   const resend = new Resend(process.env.RESEND_API_KEY);
   try {
     const stats = await processQueue({
